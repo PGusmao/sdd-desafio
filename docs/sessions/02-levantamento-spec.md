@@ -1,0 +1,727 @@
+> /clear
+
+> <ide_opened_file>The user opened the file
+> c:\estudo\IA\sdd-desafio\specs\001-motor-reembolso\plan.md in the IDE. This
+> may or may not be related to the current task.</ide_opened_file>
+
+> Baseado no @DESAFIO.md , preciso que me ajude a implementar um SPEC (
+> @specs/001-motor-reembolso/spec.md) ja foi iniciado o levantamento.
+> toda definição técnica deve ser colocada apenas no
+> @specs/001-motor-reembolso/plan.md
+> ⎿  Read DESAFIO.md (216 lines)
+> ⎿  Read specs\001-motor-reembolso\spec.md (104 lines)
+> ⎿  Read specs\001-motor-reembolso\plan.md (69 lines)
+
+● Vou ler o exemplo de entrada, a rubrica e o restante do repositório antes de
+escrever.
+
+Ran 1 shell command (ctrl+o to expand)
+
+● Encontrei mais de oito ambiguidades na política; vou perguntar as que mais
+afetam o resultado e propor respostas para as demais na spec. · summary
+
+● Answered Claude's questions:
+⎿  · A política amplia os limites em 50% para quem está "em viagem", mas a
+entrada não tem esse campo. Como o sistema decide que houve viagem? → Há
+hospedagem na data (Recomendado)
+· Há lançamentos como "Hotel Rio - 2 diarias" (R$ 480) e "Airbnb 3 noites"
+(R$ 690), mas nenhum campo com a quantidade de diárias. Como aplicar o
+limite de R$ 250 por diária? → Ler da descrição (Recomendado)
+· Nota fiscal é obrigatória "acima de R$ 100" (R$ 100,00 exatos dispensa;
+R$ 100,01 exige). O que fazer com um item acima disso e sem nota? → Recusar
+o item (Recomendado)
+· d-006 e d-007 são iguais (mesmo dia, categoria, fornecedor e valor: R$
+54,90). O que é duplicata e como tratar? → Paga 1, recusa as cópias
+(Recomendado)
+
+● Answered Claude's questions:
+⎿  · Você decidiu que há viagem quando uma hospedagem cobre a data. Para uma
+hospedagem datada em 14/07 com 2 diárias, quais dias recebem o limite
+ampliado? → 14, 15 e 16 (Recomendado)
+· Em viagem, quais limites sobem 50%? Atenção: a própria hospedagem é o que
+prova a viagem. → Só alimentação e transporte
+· d-009 é um estorno de R$ -45,00 em transporte no dia 11/07. O que fazer
+com valores negativos? → Ignorar e sinalizar
+· d-011 vale R$ 33,333 (três casas decimais). Como tratar? → Arredondar na
+entrada (Recomendado)
+
+● Com as oito respostas, escrevo a spec agora, só com o quê e o porquê. Nas
+decisões que você não tomou, marco a minha proposta como a revisar.
+
+● Write(specs\001-motor-reembolso\spec.md)
+⎿  Added 375 lines, removed 44 lines
+1 # Spec — Motor de Cálculo de Reembolso
+2
+3 -**Versão:** 1.0 · **Status:** rascunho · **Última alteração:** - `<data>`  
+ 3 +**Versão:** 1.0 · **Status:** rascunho · **Última alteração:** + 2026-12-16  
+ 4
+5 -> **Regra de ouro deste arquivo:** ele descreve o QUÊ e o PORQ
+-UÊ. Nenhuma linha  
+ 6 -> aqui pode citar linguagem, biblioteca, classe, função ou est
+-rutura de pasta.  
+ 7 -> Se apareceu solução, o lugar dela é o `plan.md`.  
+ 8 ->  
+ 9 -> **Teste de aceitação da própria spec:** uma pessoa que nunca - viu o projeto  
+ 10 -> consegue, lendo só este arquivo, verificar se o sistema está - correto?  
+ 11 -  
+ 5 ---
+6
+7 ## 1. Problema
+8
+9 Atualmente o time financeiro valida manualmente em planilhas c
+ada solicitação de reembolso.
+17 -O processo é feito item a item, analisando se os itens estão d
+-e políticas de reembolso.  
+ 10 +O processo é feito item a item, analisando se os itens estão d
++e acordo com a política de reembolso.  
+ 11 O processo demanda bastante tempo e está sujeito a falha human
+a, acarretando possíveis erros na aprovação ou rejeição.
+12
+13 ## 2. Objetivo
+14
+22 -O processo de solicitação de reembolso passa a ser validado au
+-tomaticamente de acordo com as políticas de reembolso.  
+ 15 +A solicitação de reembolso passa a ser validada automaticament
++e: dadas as despesas de um  
+ 16 +colaborador num período, o sistema decide quanto é reembolsáve
++l em cada item e justifica  
+ 17 +cada decisão. A mesma entrada produz sempre a mesma saída.  
+ 18
+19 ## 3. Fora de escopo
+20
+26 -<Lista explícita. Este bloco vale ponto: ele impede o agente d
+-e inventar feature  
+ 27 -e impede você de mover a trave depois.>  
+ 21 +O sistema:  
+ 22
+29 -- Não faz `<...>`  
+ 30 -- Não faz `<...>`  
+ 23 +- Não efetua pagamento nem se integra a folha, banco ou contab
++ilidade.  
+ 24 +- Não tem fluxo de aprovação humana, contestação ou revisão ma
++nual: todo item sai decidido.  
+ 25 +- Não valida a nota fiscal em si (autenticidade, valor, emiten
++te); confia no indicador informado.  
+ 26 +- Não guarda histórico: não detecta duplicata entre execuções
++ou entre períodos diferentes.  
+ 27 +- Não processa mais de um colaborador por solicitação.  
+ 28 +- Não converte moedas; todos os valores são em reais.  
+ 29 +- Não abate estornos do total a pagar (ver AMB-015).  
+ 30 +- Não diferencia limites por cargo, centro de custo ou cidade.
+31 +- Não considera calendário de fins de semana e feriados.  
+ 32
+33 ## 4. Entrada e saída
+34
+34 -**Entrada:** conforme `exemplos/despesas-exemplo.json`. Campos - e significado:  
+ 35 +A solicitação é um arquivo no formato de `exemplos/despesas-ex
+          +emplo.json`; o resultado é um  
+ 36 +arquivo JSON. O sistema é acionado por linha de comando:  
+ 37
+38 +`                                                           
+       39 +<comando> calcular --input despesas.json --output resultado.js
+          +on                                                            
+       40 +`  
+ 41 +  
+ 42 +### 4.1 Entrada  
+ 43 +  
+ 44 | Campo | Tipo | Significado | Obrigatório |
+45 | ----- | ---- | ----------- | ----------- |
+38 -| | | | |  
+ 46 +| `colaborador.id` | texto | Identificador do colaborador | si
++m |  
+ 47 +| `colaborador.nome` | texto | Nome do colaborador | sim |  
+ 48 +| `colaborador.centro_custo` | texto | Centro de custo (inform
++ativo) | sim |  
+ 49 +| `periodo.competencia` | texto `AAAA-MM` | Rótulo da competên
++cia (informativo) | sim |  
+ 50 +| `periodo.inicio` | data `AAAA-MM-DD` | Primeiro dia aceito | + sim |  
+ 51 +| `periodo.fim` | data `AAAA-MM-DD` | Último dia aceito | sim
++|  
+ 52 +| `despesas` | lista | Despesas lançadas; pode ser vazia | sim + |  
+ 53 +| `despesas[].id` | texto | Identificador, único na solicitaçã
++o | sim |  
+ 54 +| `despesas[].data` | data `AAAA-MM-DD` | Data da despesa; na
++hospedagem, o check-in | sim |  
+ 55 +| `despesas[].categoria` | texto | Categoria declarada | sim |
+56 +| `despesas[].descricao` | texto | Descrição livre; na hospeda
++gem, informa a quantidade de diárias | sim |  
+ 57 +| `despesas[].fornecedor` | texto | Fornecedor | sim |  
+ 58 +| `despesas[].valor` | número | Valor em reais | sim |  
+ 59 +| `despesas[].tem_nota_fiscal` | verdadeiro/falso | Há nota fi
++scal | sim |  
+ 60
+40 -**Saída:** definida por mim. Estrutura e significado de cada c
+-ampo:  
+ 61 +Campos não listados são ignorados.  
+ 62
+63 +### 4.2 Saída  
+ 64 +  
+ 65 | Campo | Tipo | Significado |
+66 | ----- | ---- | ----------- |
+44 -| | | |  
+ 67 +| `colaborador`, `periodo` | objeto | Copiados da entrada |  
+ 68 +| `resumo.total_solicitado` | número | Soma dos valores (arred
++ondados) dos itens não `ignorado` |  
+ 69 +| `resumo.total_reembolsavel` | número | Soma de `valor_reembo
+          +lsavel` |  
+ 70 +| `resumo.total_nao_reembolsavel` | número | `total_solicitado
+          +` − `total_reembolsavel` |  
+ 71 +| `itens` | lista | Um resultado por despesa, na ordem da entr
++ada |  
+ 72 +| `itens[].id`, `data`, `categoria` | texto | Identificam a de
++spesa; `categoria` já padronizada (RN-002) |  
+ 73 +| `itens[].valor_solicitado` | número | Valor arredondado (RN-
++001) |  
+ 74 +| `itens[].valor_reembolsavel` | número | Quanto será reembols
++ado |  
+ 75 +| `itens[].status` | texto | `aprovado`, `parcial`, `recusado` + ou `ignorado` |  
+ 76 +| `itens[].motivo` | texto | Código do motivo (tabela abaixo)
++|  
+ 77 +| `itens[].justificativa` | texto | Frase em português com a r
++azão e os números usados |  
+ 78 +| `itens[].em_viagem` | verdadeiro/falso | A data do item é di
++a de viagem (RN-009) |  
+ 79 +| `itens[].limite_aplicado` | número ou nulo | Limite usado; n
++ulo se o item não chegou à fase de limite |  
+ 80
+46 -<Cole um exemplo de saída para uma entrada pequena. Vale mais
+-que três parágrafos.>  
+ 81 +Valores monetários têm no máximo duas casas decimais.  
+ 82
+83 +| `motivo` | `status` | Quando |  
+ 84 +| -------- | -------- | ------ |  
+ 85 +| `DENTRO_DO_LIMITE` | `aprovado` | Pago integralmente |  
+ 86 +| `LIMITE_EXCEDIDO` | `parcial` | Pago só o que cabia no limit
++e |  
+ 87 +| `LIMITE_ESGOTADO` | `recusado` | O limite do dia já foi cons
++umido por itens anteriores |  
+ 88 +| `SEM_NOTA_FISCAL` | `recusado` | Exigia nota e não tem |  
+ 89 +| `DUPLICATA` | `recusado` | Cópia de outra despesa; a justifi
++cativa cita o `id` da mantida |  
+ 90 +| `CATEGORIA_NAO_REEMBOLSAVEL` | `recusado` | Categoria fora d
++a política |  
+ 91 +| `FORA_DO_PERIODO` | `recusado` | Data fora do período |  
+ 92 +| `VALOR_NAO_POSITIVO` | `ignorado` | Valor zero ou negativo |
+93 +  
+ 94 +Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, ape
++nas):  
+ 95 +  
+ 96 +`json                                                       
+       97 +{                                                             
+       98 +  "colaborador": { "id": "c-0417", "nome": "Marina Volpi", "ce
+          +ntro_custo": "CC-ENG-PLATAFORMA" },                           
+       99 +  "periodo": { "competencia": "2026-07", "inicio": "2026-07-01
+          +", "fim": "2026-07-31" },                                     
+      100 +  "resumo": {                                                 
+      101 +    "total_solicitado": 110.50,                               
+      102 +    "total_reembolsavel": 60.00,                              
+      103 +    "total_nao_reembolsavel": 50.50                           
+      104 +  },                                                          
+      105 +  "itens": [                                                  
+      106 +    {                                                         
+      107 +      "id": "d-001", "data": "2026-07-03", "categoria": "alime
+          +ntacao",                                                      
+      108 +      "valor_solicitado": 72.50, "valor_reembolsavel": 60.00, 
+      109 +      "status": "parcial", "motivo": "LIMITE_EXCEDIDO",       
+      110 +      "justificativa": "Limite diário de alimentação é R$ 60,0
+          +0; excedente de R$ 12,50 cortado.",                           
+      111 +      "em_viagem": false, "limite_aplicado": 60.00            
+      112 +    },                                                        
+      113 +    {                                                         
+      114 +      "id": "d-002", "data": "2026-07-03", "categoria": "alime
+          +ntacao",                                                      
+      115 +      "valor_solicitado": 38.00, "valor_reembolsavel": 0.00,  
+      116 +      "status": "recusado", "motivo": "LIMITE_ESGOTADO",      
+      117 +      "justificativa": "Limite diário de R$ 60,00 já consumido
+          + por d-001.",                                                 
+      118 +      "em_viagem": false, "limite_aplicado": 60.00            
+      119 +    }                                                         
+      120 +  ]                                                           
+      121 +}                                                             
+      122 +`  
+ 123 +  
+ 124 ## 5. Regras de negócio
+125
+50 -Cada regra recebe um ID (`RN-001`, ...). As tasks vão referenc
+-iar esses IDs.  
+ 126 +### RN-001 — Arredondamento  
+ 127
+52 -### RN-001 — <nome da regra>  
+ 128 +**Regra:** todo valor é arredondado para centavos (metade para + cima) antes de qualquer outra regra.  
+ 129 +**Origem:** não previsto na política (AMB-016)  
+ 130 +**Aceite:** `33.333` vira R$ 33,33; `33.335` vira R$ 33,34.  
+ 131
+54 -**Regra:** <enunciado sem ambiguidade>  
+ 55 -**Origem:** política do RH, item `<n>`  
+ 56 -**Aceite:** <como verificar que está implementada — normalment
+-e um caso concreto com números>  
+ 132 +### RN-002 — Padronização de categoria  
+ 133
+58 -### RN-002 — ...  
+ 134 +**Regra:** a categoria é comparada ignorando maiúsculas/minúsc
++ulas, acentos e espaços nas pontas.  
+ 135 +As categorias da política são `alimentacao`, `transporte_urban
+          +o` e `hospedagem`.  
+ 136 +**Origem:** política do RH, itens 1–3 e 9 (AMB-014)  
+ 137 +**Aceite:** `ALIMENTACAO` e `Alimentação` são tratadas como `a
+          +limentacao`.  
+ 138
+139 +### RN-003 — Valor não positivo  
+ 140 +  
+ 141 +**Regra:** despesa com valor zero ou negativo é `ignorado`, pa
++ga R$ 0,00, não altera totais nem  
+ 142 +o reembolso de outros itens.  
+ 143 +**Origem:** não previsto na política (AMB-015)  
+ 144 +**Aceite:** `d-009` (R$ −45,00) sai `ignorado` e os totais são + iguais aos de uma entrada sem ela.  
+ 145 +  
+ 146 +### RN-004 — Período de competência  
+ 147 +  
+ 148 +**Regra:** só é reembolsável a despesa com `inicio` ≤ `data` ≤ + `fim`.  
+ 149 +**Origem:** política do RH, item 7 (AMB-013)  
+ 150 +**Aceite:** `d-008` (15/04) é recusada; `d-014` (31/07) é acei
++ta no período.  
+ 151 +  
+ 152 +### RN-005 — Categoria fora da política  
+ 153 +  
+ 154 +**Regra:** categoria diferente das três da política é recusada + integralmente.  
+ 155 +**Origem:** política do RH, item 9  
+ 156 +**Aceite:** `d-005` (`coworking`, R$ 89,00) paga R$ 0,00.  
+ 157 +  
+ 158 +### RN-006 — Duplicatas  
+ 159 +  
+ 160 +**Regra:** são duplicatas as despesas com mesma data, categori
++a, fornecedor (ignorando  
+ 161 +maiúsculas/minúsculas e espaços nas pontas) e valor arredondad
++o. Mantém-se uma: a primeira na  
+ 162 +ordem da entrada que tenha nota fiscal ou, se nenhuma tiver, a + primeira. As demais são recusadas.  
+ 163 +A descrição não é comparada.  
+ 164 +**Origem:** política do RH, item 8 (AMB-011, AMB-012)  
+ 165 +**Aceite:** `d-006` é paga (R$ 54,90); `d-007` é recusada cita
++ndo `d-006`.  
+ 166 +  
+ 167 +### RN-007 — Nota fiscal  
+ 168 +  
+ 169 +**Regra:** despesa com valor **maior que** R$ 100,00 e sem not
++a fiscal é recusada integralmente.  
+ 170 +O valor considerado é o da despesa individual, não a soma do d
++ia. Os 50% de viagem não alteram  
+ 171 +este piso.  
+ 172 +**Origem:** política do RH, item 5 (AMB-004, AMB-005)  
+ 173 +**Aceite:** sem nota, R$ 100,00 (`d-003`) segue para o limite; + R$ 100,01 (`d-004`) paga R$ 0,00.  
+ 174 +  
+ 175 +### RN-008 — Quantidade de diárias  
+ 176 +  
+ 177 +**Regra:** numa despesa de hospedagem, a quantidade de diárias + é o número em algarismos escrito  
+ 178 +imediatamente antes de "diaria(s)" ou "noite(s)" na descrição
++(ignorando maiúsculas e acentos).  
+ 179 +Sem esse padrão, ou com número zero, é 1. Havendo mais de um,
++vale o primeiro.  
+ 180 +**Origem:** política do RH, item 3 (AMB-010)  
+ 181 +**Aceite:** "Hotel Rio - 2 diarias" → 2; "Airbnb 3 noites" → 3
++; "Hotel centro" → 1;  
+ 182 +"Duas noites" → 1.  
+ 183 +  
+ 184 +### RN-009 — Dias de viagem  
+ 185 +  
+ 186 +**Regra:** uma hospedagem com data D e N diárias torna dias de + viagem as datas de D até D+N,  
+ 187 +inclusive (check-in ao check-out). Só comprova viagem a hosped
++agem com valor positivo e data  
+ 188 +dentro do período; a falta de nota fiscal impede o pagamento,
++mas não a comprovação.  
+ 189 +**Origem:** política do RH, item 6 (AMB-006, AMB-007, AMB-009)
+190 +**Aceite:** `d-010` (14/07, 2 diárias) torna 14, 15 e 16/07 di
++as de viagem; 17/07 não é.  
+ 191 +  
+ 192 +### RN-010 — Limites de alimentação e transporte  
+ 193 +  
+ 194 +**Regra:** o limite é por data e por categoria, somando todas
++as despesas daquele dia:  
+ 195 +alimentação R$ 60,00 (R$ 90,00 em viagem); transporte urbano R
++$ 80,00 (R$ 120,00 em viagem).  
+ 196 +O limite é consumido na ordem da entrada: paga-se cada item at
++é o que resta; o excedente é  
+ 197 +cortado. Itens recusados ou ignorados por outra regra não cons
++omem limite.  
+ 198 +**Origem:** política do RH, itens 1, 2, 4 e 6 (AMB-001, AMB-00
++2, AMB-003, AMB-008)  
+ 199 +**Aceite:** em 03/07, `d-001` (R$ 72,50) paga R$ 60,00 e `d-00
+          +2` (R$ 38,00) paga R$ 0,00.  
+ 200 +  
+ 201 +### RN-011 — Limite de hospedagem  
+ 202 +  
+ 203 +**Regra:** cada despesa de hospedagem tem limite de R$ 250,00
++× quantidade de diárias (RN-008);  
+ 204 +o excedente é cortado. A viagem **não** amplia este limite. De
++spesas de hospedagem não dividem  
+ 205 +limite entre si.  
+ 206 +**Origem:** política do RH, itens 3 e 4 (AMB-003, AMB-008, AMB
++-010)  
+ 207 +**Aceite:** `d-010` (R$ 480,00, 2 diárias) paga R$ 480,00; R$
++600,00 com 2 diárias paga R$ 500,00.  
+ 208 +  
+ 209 +### RN-012 — Solicitação inválida  
+ 210 +  
+ 211 +**Regra:** se faltar campo obrigatório, houver tipo ou data in
++válidos, `inicio` posterior a  
+ 212 +`fim` ou `id` de despesa repetido, nada é calculado: o sistema + informa o problema, termina com  
+ 213 +falha e não grava o resultado.  
+ 214 +**Origem:** não previsto na política  
+ 215 +**Aceite:** entrada com uma despesa sem `valor` não gera resul
++tado e a mensagem cita o campo.  
+ 216 +  
+ 217 ---
+218
+219 ## 6. Ambiguidades identificadas e decisões
+220
+64 -> **Esta seção é o coração da spec e vale a maior parte dos 25 - pontos do critério 1.**  
+ 65 -> Uma ambiguidade que você resolveu no código sem registrar aq
+-ui conta como  
+ 66 -> não resolvida.  
+ 221 +**Origem da decisão:** _Decidida_ = escolhida por mim; _A revi
++sar_ = proposta do agente ainda  
+ 222 +não confirmada.  
+ 223
+68 -### AMB-001 — <o que a política deixou em aberto>  
+ 224 +### AMB-001 — Unidade do limite diário  
+ 225
+70 -**Texto original do RH:** "<citação literal>"  
+ 71 -**O que não está claro:** <as duas ou mais leituras possíveis>
+72 -**Decisão:** <o que o sistema faz>  
+ 73 -**Justificativa:** <por quê — uma linha; critério de negócio,
+-não de conveniência técnica>  
+ 74 -**Regra afetada:** RN-00X  
+ 226 +**Texto original do RH:** "Alimentação tem limite de R$ 60 por + dia."  
+ 227 +**O que não está claro:** o limite vale por despesa ou pela so
++ma do dia?  
+ 228 +**Decisão:** pela soma das despesas da mesma categoria na mesm
++a data.  
+ 229 +**Justificativa:** o texto diz "por dia"; por despesa, fracion
++ar contornaria o limite.  
+ 230 +**Regra afetada:** RN-010 · _A revisar_  
+ 231
+76 -### AMB-002 — ...  
+ 232 +### AMB-002 — Qual item sofre o corte  
+ 233
+78 -<A política tem no mínimo oito. Se você achou menos, releia  
+ 79 -`exemplos/despesas-exemplo.json` — cada item daquele arquivo e
+-xiste por um motivo.>  
+ 234 +**Texto original do RH:** "R$ 60 por dia"  
+ 235 +**O que não está claro:** com vários itens no dia, como distri
++buir o limite (ordem, proporção)?  
+ 236 +**Decisão:** consumo na ordem da entrada.  
+ 237 +**Justificativa:** o colaborador e o financeiro conseguem refa
++zer a conta linha a linha.  
+ 238 +**Regra afetada:** RN-010 · _A revisar_  
+ 239
+240 +### AMB-003 — Reembolso parcial  
+ 241 +  
+ 242 +**Texto original do RH:** "Despesas acima do limite são reembo
++lsadas parcialmente."  
+ 243 +**O que não está claro:** paga o limite e corta o excedente, o
++u recusa o item?  
+ 244 +**Decisão:** paga até o limite e corta o excedente.  
+ 245 +**Justificativa:** é o sentido usual de "parcialmente".  
+ 246 +**Regra afetada:** RN-010, RN-011 · _A revisar_  
+ 247 +  
+ 248 +### AMB-004 — Fronteira da nota fiscal  
+ 249 +  
+ 250 +**Texto original do RH:** "Nota fiscal é obrigatória acima de
++R$ 100."  
+ 251 +**O que não está claro:** R$ 100,00 exatos exige nota?  
+ 252 +**Decisão:** não; exige somente a partir de R$ 100,01.  
+ 253 +**Justificativa:** "acima de" não inclui o próprio valor.  
+ 254 +**Regra afetada:** RN-007 · _Decidida_  
+ 255 +  
+ 256 +### AMB-005 — Efeito e unidade da falta de nota  
+ 257 +  
+ 258 +**Texto original do RH:** "Nota fiscal é obrigatória acima de
++R$ 100."  
+ 259 +**O que não está claro:** sem nota recusa o item ou paga até R
++$ 100? Avalia o item ou o total do dia?  
+ 260 +**Decisão:** recusa o item inteiro, avaliado individualmente.
+261 +**Justificativa:** "obrigatória" é condição do reembolso, não
++um teto.  
+ 262 +**Regra afetada:** RN-007 · _Decidida_  
+ 263 +  
+ 264 +### AMB-006 — O que é estar em viagem  
+ 265 +  
+ 266 +**Texto original do RH:** "Colaborador em viagem tem limites a
++mpliados em 50%."  
+ 267 +**O que não está claro:** a entrada não tem indicação de viage
++m.  
+ 268 +**Decisão:** há viagem nas datas cobertas por uma hospedagem.
+269 +**Justificativa:** hospedagem é a evidência verificável de des
++locamento presente nos dados.  
+ 270 +**Regra afetada:** RN-009 · _Decidida_  
+ 271 +  
+ 272 +### AMB-007 — Quais datas a hospedagem cobre  
+ 273 +  
+ 274 +**Texto original do RH:** "Colaborador em viagem"  
+ 275 +**O que não está claro:** o dia do check-out conta?  
+ 276 +**Decisão:** conta; do check-in ao check-out, inclusive.  
+ 277 +**Justificativa:** no dia da volta o colaborador ainda come e
++se desloca fora de casa.  
+ 278 +**Regra afetada:** RN-009 · _Decidida_  
+ 279 +  
+ 280 +### AMB-008 — Quais limites a viagem amplia  
+ 281 +  
+ 282 +**Texto original do RH:** "limites ampliados em 50%"  
+ 283 +**O que não está claro:** inclui o limite de hospedagem?  
+ 284 +**Decisão:** só alimentação e transporte urbano.  
+ 285 +**Justificativa:** senão a hospedagem ampliaria o próprio limi
++te e R$ 250 nunca valeria.  
+ 286 +**Regra afetada:** RN-010, RN-011 · _Decidida_  
+ 287 +  
+ 288 +### AMB-009 — Hospedagem não paga comprova viagem?  
+ 289 +  
+ 290 +**Texto original do RH:** "Colaborador em viagem"  
+ 291 +**O que não está claro:** uma hospedagem recusada (ex.: sem no
++ta, `d-013`) ainda indica viagem?  
+ 292 +**Decisão:** sim, se tiver valor positivo e data dentro do per
++íodo.  
+ 293 +**Justificativa:** a nota é requisito para pagar a hospedagem, + não para o deslocamento ter ocorrido.  
+ 294 +**Regra afetada:** RN-009 · _A revisar_  
+ 295 +  
+ 296 +### AMB-010 — Quantidade de diárias  
+ 297 +  
+ 298 +**Texto original do RH:** "Hospedagem tem limite de R$ 250 por + diária."  
+ 299 +**O que não está claro:** a entrada não informa quantas diária
++s há num lançamento.  
+ 300 +**Decisão:** lê da descrição; sem indicação, 1.  
+ 301 +**Justificativa:** evita cortar quem agrupou diárias e declaro
++u isso.  
+ 302 +**Regra afetada:** RN-008, RN-011 · _Decidida_  
+ 303 +  
+ 304 +### AMB-011 — O que é duplicata e como tratar  
+ 305 +  
+ 306 +**Texto original do RH:** "Duplicatas devem ser tratadas."  
+ 307 +**O que não está claro:** quais campos definem "igual" e o que + fazer com a cópia.  
+ 308 +**Decisão:** mesma data, categoria, fornecedor e valor; paga u
++ma e recusa as cópias.  
+ 309 +**Justificativa:** descrição redigitada de forma diferente não + deve gerar pagamento em dobro.  
+ 310 +**Regra afetada:** RN-006 · _Decidida_  
+ 311 +  
+ 312 +### AMB-012 — Qual cópia é mantida  
+ 313 +  
+ 314 +**Texto original do RH:** "Duplicatas devem ser tratadas."  
+ 315 +**O que não está claro:** e se só uma das cópias tiver nota fi
++scal?  
+ 316 +**Decisão:** mantém a primeira com nota; sem nenhuma, a primei
++ra.  
+ 317 +**Justificativa:** a ordem de lançamento não deve fazer o cola
++borador perder uma despesa comprovada.  
+ 318 +**Regra afetada:** RN-006 · _A revisar_  
+ 319 +  
+ 320 +### AMB-013 — Período de competência  
+ 321 +  
+ 322 +**Texto original do RH:** "Despesas devem ser lançadas dentro
++do período de competência."  
+ 323 +**O que não está claro:** vale a data da despesa ou a do lança
++mento? As datas-limite entram?  
+ 324 +**Decisão:** vale a data da despesa, entre `inicio` e `fim`, i
++nclusive.  
+ 325 +**Justificativa:** a entrada só informa a data da despesa.  
+ 326 +**Regra afetada:** RN-004 · _A revisar_  
+ 327 +  
+ 328 +### AMB-014 — Grafia da categoria  
+ 329 +  
+ 330 +**Texto original do RH:** "Categorias fora da política não são + reembolsáveis."  
+ 331 +**O que não está claro:** `ALIMENTACAO` (`d-014`) é uma catego
++ria diferente?  
+ 332 +**Decisão:** não; grafia (caixa, acento, espaços nas pontas) é + irrelevante.  
+ 333 +**Justificativa:** a despesa é a mesma; a diferença é de digit
++ação.  
+ 334 +**Regra afetada:** RN-002 · _A revisar_  
+ 335 +  
+ 336 +### AMB-015 — Estornos e valores não positivos  
+ 337 +  
+ 338 +**Texto original do RH:** a política não menciona estorno.  
+ 339 +**O que não está claro:** `d-009` abate do total, abate do dia + ou é ignorada?  
+ 340 +**Decisão:** ignorada e sinalizada, sem abatimento.  
+ 341 +**Justificativa:** a despesa estornada não está identificada,
++então não se desconta de outra.  
+ 342 +**Regra afetada:** RN-003 · _Decidida_  
+ 343 +  
+ 344 +### AMB-016 — Mais de duas casas decimais  
+ 345 +  
+ 346 +**Texto original do RH:** a política não menciona arredondamen
++to.  
+ 347 +**O que não está claro:** o que fazer com R$ 33,333 (`d-011`).
+348 +**Decisão:** arredondar para centavos, metade para cima, antes + das regras.  
+ 349 +**Justificativa:** é a convenção comercial usual e não recusa
++despesa legítima.  
+ 350 +**Regra afetada:** RN-001 · _Decidida_  
+ 351 +  
+ 352 +### AMB-017 — Fim de semana  
+ 353 +  
+ 354 +**Texto original do RH:** a política não menciona dias úteis.
+355 +**O que não está claro:** despesa de sábado (`d-012`) é reembo
++lsável?  
+ 356 +**Decisão:** sim, sem distinção de dia da semana.  
+ 357 +**Justificativa:** a política não restringe, e há trabalho em
++plantão.  
+ 358 +**Regra afetada:** RN-010 · _A revisar_  
+ 359 +  
+ 360 ---
+361
+362 ## 7. Casos de borda
+363
+364 | Caso | Entrada | Comportamento esperado | Regra |
+365 | ---- | ------- | ---------------------- | ----- |
+87 -| | | | |  
+ 366 +| Nota no limite exato | R$ 100,00 sem nota | Não exige nota;
++segue para o limite | RN-007 |  
+ 367 +| Nota 1 centavo acima | R$ 100,01 sem nota | `recusado`, `SEM
+          +_NOTA_FISCAL` | RN-007 |  
+ 368 +| Arredondamento cruza a fronteira | R$ 100,004 sem nota | Vir
++a R$ 100,00; não exige nota | RN-001, RN-007 |  
+ 369 +| Valor exatamente no limite | alimentação R$ 60,00 | `aprovad
+          +o` | RN-010 |  
+ 370 +| Vários itens no dia | R$ 40 + R$ 30 de alimentação | R$ 40 a
++provado; R$ 20 `parcial` | RN-010 |  
+ 371 +| Recusado não consome limite | item sem nota de R$ 100,01 ant
++es de item de R$ 50 (transporte) | O de R$ 50 é `aprovado` | R
++N-007, RN-010 |  
+ 372 +| Dia do check-out | alimentação R$ 90 em D+N | `aprovado` (em + viagem) | RN-009, RN-010 |  
+ 373 +| Hospedagem sem nota | `d-013` + alimentação no mesmo dia | H
++ospedagem recusada; alimentação com limite de R$ 90 | RN-007,
++RN-009 |  
+ 374 +| Hospedagem antes do período | check-in antes de `inicio`, di
++árias dentro dele | Recusada; não comprova viagem | RN-004, RN
++-009 |  
+ 375 +| Primeira cópia sem nota | cópia sem nota seguida de cópia co
++m nota | A com nota é mantida | RN-006 |  
+ 376 +| Valor zero | R$ 0,00 | `ignorado` | RN-003 |  
+ 377 +| Lista vazia | `despesas: []` | Totais R$ 0,00 e `itens` vazi
++o | RN-012 |  
+ 378 +| `id` repetido | dois itens com o mesmo `id` | Solicitação re
++jeitada | RN-012 |  
+ 379
+380 ## 8. Ordem de aplicação das regras
+381
+91 -<Quando duas regras incidem sobre a mesma despesa, qual vale p
+-rimeiro? A ordem  
+ 92 -muda o resultado. Declarar isso separa spec boa de spec média.
+->  
+ 382 +Primeiro a solicitação inteira é validada (RN-012) e todos os
++valores e categorias são  
+ 383 +padronizados (RN-001, RN-002). Os dias de viagem são apurados
++a partir de todas as hospedagens  
+ 384 +(RN-008, RN-009), independentemente da posição delas na lista.
+385
+386 +Depois cada despesa passa, nesta ordem, pelas regras abaixo. A + primeira que a recusar ou  
+ 387 +ignorar encerra a avaliação e define o `motivo`:  
+ 388 +  
+ 389 +1. Valor não positivo (RN-003)  
+ 390 +2. Fora do período (RN-004)  
+ 391 +3. Categoria fora da política (RN-005)  
+ 392 +4. Duplicata (RN-006)  
+ 393 +5. Nota fiscal (RN-007)  
+ 394 +6. Limite (RN-010 ou RN-011)  
+ 395 +  
+ 396 ## 9. Critérios de aceite
+397
+398 O sistema está pronto quando:
+399
+98 -- [ ] <critério verificável, sem ler código>  
+ 99 -- [ ] <...>  
+ 400 +- [ ] Processar `exemplos/despesas-exemplo.json` produz o resu
++ltado da tabela abaixo.  
+ 401 +- [ ] Todo item da entrada aparece na saída com `status`, `mot
+          +ivo` e `justificativa`.  
+ 402 +- [ ] `total_reembolsavel` é a soma exata dos itens, sem difer
++ença de centavos.  
+ 403 +- [ ] Cada caso da seção 7 tem o comportamento descrito.  
+ 404 +- [ ] Uma solicitação inválida não gera arquivo de resultado.
+405 +- [ ] Executar duas vezes a mesma entrada gera o mesmo resulta
++do.  
+ 406
+407 +| `id` | Solicitado | Reembolsável | `status` | `motivo` |  
+ 408 +| ---- | ---------: | -----------: | -------- | -------- |  
+ 409 +| d-001 | 72,50 | 60,00 | parcial | LIMITE_EXCEDIDO |  
+ 410 +| d-002 | 38,00 | 0,00 | recusado | LIMITE_ESGOTADO |  
+ 411 +| d-003 | 100,00 | 80,00 | parcial | LIMITE_EXCEDIDO |  
+ 412 +| d-004 | 100,01 | 0,00 | recusado | SEM_NOTA_FISCAL |  
+ 413 +| d-005 | 89,00 | 0,00 | recusado | CATEGORIA_NAO_REEMBOLSAVEL + |  
+ 414 +| d-006 | 54,90 | 54,90 | aprovado | DENTRO_DO_LIMITE |  
+ 415 +| d-007 | 54,90 | 0,00 | recusado | DUPLICATA |  
+ 416 +| d-008 | 41,00 | 0,00 | recusado | FORA_DO_PERIODO |  
+ 417 +| d-009 | −45,00 | 0,00 | ignorado | VALOR_NAO_POSITIVO |  
+ 418 +| d-010 | 480,00 | 480,00 | aprovado | DENTRO_DO_LIMITE |  
+ 419 +| d-011 | 33,33 | 33,33 | aprovado | DENTRO_DO_LIMITE |  
+ 420 +| d-012 | 47,20 | 47,20 | aprovado | DENTRO_DO_LIMITE |  
+ 421 +| d-013 | 690,00 | 0,00 | recusado | SEM_NOTA_FISCAL |  
+ 422 +| d-014 | 61,00 | 60,00 | parcial | LIMITE_EXCEDIDO |  
+ 423 +  
+ 424 +**Totais:** solicitado R$ 1.861,84 · reembolsável \*_R$ 815,43_
++\* · não reembolsável R$ 1.046,41.  
+ 425 +  
+ 426 ## 10. O que fica em aberto
+427
+103 -<Perguntas que você não conseguiu responder e a decisão provis
+-ória que tomou.  
+ 104 -Honestidade aqui vale ponto — spec que finge não ter buraco é
+-spec que esconde buraco.>  
+ 428 +| Pergunta para o RH | Decisão provisória |  
+ 429 +| ------------------ | ------------------ |  
+ 430 +| Uma viagem sem hospedagem lançada (bate e volta, hotel pago
++pela empresa) conta? | Não conta (RN-009). |  
+ 431 +| Hospedagem iniciada antes do período com diárias dentro dele
++? | Recusada por inteiro e não comprova viagem (RN-004, RN-009
++). |  
+ 432 +| Duas hospedagens diferentes para a mesma noite? | Cada uma t
++em seu próprio limite (RN-011). |  
+ 433 +| Duas refeições reais, iguais em valor e fornecedor, no mesmo + dia? | Tratadas como duplicata (RN-006). |  
+ 434 +| Fracionar uma despesa em várias de até R$ 100 para não apres
++entar nota? | Não é detectado; o limite diário ainda se aplica + a alimentação e transporte (RN-007). |  
+ 435 +| Refeição cobrada por hotel (`d-011`) é alimentação ou hosped
++agem? | Vale a categoria declarada. |
+
+● Preenchi a spec.md (specs/001-motor-reembolso/spec.md) com 12 regras, 17
+ambiguidades com decisão e justificativa, casos de borda, ordem das regras e o
+formato de saída. Para o arquivo de exemplo, o total reembolsável esperado é
+R$ 815,43, de R$ 1.861,84 solicitados. Calculei esse valor à mão, então vale
+conferir a tabela da seção 9.
+
+Revise estas, que são proposta minha e estão marcadas como "a revisar":
+
+┌─────┬────────────────────────────────────────────────────────┐
+│ AMB │ Proposta │
+├─────┼────────────────────────────────────────────────────────┤
+│ 001 │ O limite é sobre a soma do dia, não por despesa │
+├─────┼────────────────────────────────────────────────────────┤
+│ 002 │ O limite é consumido na ordem da entrada │
+├─────┼────────────────────────────────────────────────────────┤
+│ 003 │ Paga até o limite e corta o excedente │
+├─────┼────────────────────────────────────────────────────────┤
+│ 009 │ Hotel recusado por falta de nota ainda comprova viagem │
+├─────┼────────────────────────────────────────────────────────┤
+│ 012 │ Entre cópias, mantém a que tem nota │
+├─────┼────────────────────────────────────────────────────────┤
+│ 013 │ Vale a data da despesa, com início e fim inclusivos │
+├─────┼────────────────────────────────────────────────────────┤
+│ 014 │ Ignora maiúsculas e acentos na categoria │
+├─────┼────────────────────────────────────────────────────────┤
+│ 017 │ Fim de semana não muda nada │
+└─────┴────────────────────────────────────────────────────────┘
+
+Também propus sem perguntar:
+
+- o formato de saída e os códigos de motivo (seção 4.2);
+- a rejeição da solicitação inteira quando a entrada é inválida (RN-012);
+- os itens de "fora de escopo" e as perguntas em aberto.
+
+Não coloquei definição técnica na spec além da interface que o desafio fixa
+(linha de comando e JSON). Não mexi no plan.md, e o CLAUDE.md ainda tem os
+campos de stack em branco.
+
+Próximos passos:
+
+1. Ler a spec e ajustar o que não concordar.
+2. Commitar esta primeira versão, para o relatório poder mostrar o antes e
+   depois.
+3. Rodar /export desta sessão para docs/sessions/.
+4. Escrever o plan.md. Para isso, preciso saber qual linguagem você domina.
+
+Quer que eu faça o commit da spec agora, com a mensagem docs(spec): primeira
+versão das regras e ambiguidades?
