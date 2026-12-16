@@ -10,33 +10,30 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
-## D-002 — <título curto> · `<data>`
+## D-001 — Três buracos encontrados no planejamento (spec 1.0 → 1.1) · `2026-12-16`
 
-**Gatilho:** <o que provocou: envelope lacrado / erro descoberto na implementação /
-ambiguidade que só apareceu ao testar / o Claude apontou uma contradição>
-
-**O que mudou na spec:** <de → para, citando o ID da regra>
-
-**Por quê:**
-
-**O que isso invalidou:** <requisitos, decisões técnicas, testes que caíram>
-
-**Tasks afetadas:** <as que precisaram ser refeitas + as novas criadas>
-
-**Custo:** <quantos arquivos tocados, quanto tempo>
-
----
-
-## D-001 — <título curto> · `<data>`
-
-**Gatilho:**
+**Gatilho:** ao escrever o `plan.md`, o Claude apontou três situações que a spec 1.0 não decidia
+ou decidia mal. Aceitei as três propostas.
 
 **O que mudou na spec:**
 
-**Por quê:**
+| Regra | De | Para |
+|---|---|---|
+| RN-009 (AMB-018) | Toda hospedagem válida comprovava viagem, inclusive uma cópia recusada | Entre duplicadas, só a mantida comprova |
+| RN-008 (AMB-019) | Qualquer número de diárias era aceito | Número maior que os dias do período vale 1 |
+| RN-012 | Não dizia se texto vazio era válido | `id` vazio é inválido; os demais textos podem ser vazios |
 
-**O que isso invalidou:**
+Também mudaram as seções 7 (quatro casos de borda novos) e 8 (dias de viagem apurados depois de
+descartar as cópias).
 
-**Tasks afetadas:**
+**Por quê:** uma cópia recusada podia ampliar limites; um número absurdo na descrição quebraria o
+cálculo das datas e inflaria o limite de hospedagem; e a validação de texto vazio ficaria decidida
+só no código.
 
-**Custo:**
+**O que isso invalidou:** nenhum código nem teste (ainda não existem). No `plan.md`, o cálculo dos
+dias de viagem passa a depender do resultado das duplicatas. Os valores esperados da seção 9 da
+spec não mudam.
+
+**Tasks afetadas:** nenhuma; o `tasks.md` ainda não foi escrito e já nasce sobre a spec 1.1.
+
+**Custo:** 3 arquivos (`spec.md`, `plan.md`, `DECISIONS.md`).
