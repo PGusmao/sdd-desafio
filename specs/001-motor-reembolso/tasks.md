@@ -1,58 +1,218 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-> Cada task é pequena o bastante para virar **um commit**. Se você não consegue
-> descrever o critério de aceite como "o teste X passa", a task está grande demais.
->
-> Marque `[x]` conforme conclui — ao longo do caminho, não tudo no fim. O histórico
-> de quando cada task foi marcada é lido na correção.
+**Versão:** 1.0 · **Baseado na spec:** 1.1 e no plano 1.0
 
-**Formato do commit:** `feat(T-003): <descrição>` · `test(T-003): <descrição>`
+> Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
+> os testes do **Aceite** passam e a suíte inteira continua passando.
+
+**Formato do commit:** `feat(T-003): <descrição>` · `test(T-018): <descrição>` ·
+`docs(T-019): <descrição>`. Marcação e hash neste arquivo: `docs(tasks): conclui T-003`.
 
 ---
 
-## Fase 1 — Fundação
+## Ordem de execução e paralelismo
 
-- [ ] **T-001** — <o que faz>
-  - **Atende:** RN-001
-  - **Aceite:** <o teste que precisa passar>
-  - **Commit:** `<hash preenchido depois>`
+| Onda | Tasks | Como executar | Só começa quando |
+|---|---|---|---|
+| 0 | T-001, depois T-002 | **Sequencial** | — |
+| 1 | T-003 a T-011 e T-013 | **Paralelo** | T-002 integrada |
+| 2 | T-012 e T-014 | **Paralelo** entre si | T-012: T-010 e T-011 · T-014: T-011 e T-013 |
+| 3 | T-015 | **Sequencial** (integração) | ondas 1 e 2 integradas |
+| 4 | T-016 e T-018 | **Paralelo** entre si | T-015 (T-016 também usa T-004 e T-005) |
+| 5 | T-017 e T-019 | **Paralelo** entre si | T-016 integrada |
 
-- [ ] **T-002** — <...>
-  - **Atende:**
-  - **Aceite:**
+```
+T-001 → T-002 ─┬─ T-003
+               ├─ T-004 ───────────────────────┐
+               ├─ T-005 ───────────────────────┤
+               ├─ T-006 · T-007 · T-008 · T-009 ┐
+               ├─ T-010 ─┬─ T-012 ─────────────┼→ T-015 ─┬─ T-016 ─┬─ T-017
+               ├─ T-011 ─┤                     │         │         └─ T-019
+               └─ T-013 ─┴─ T-014 ─────────────┘         └─ T-018
+```
+
+**Por que algumas não podem ser paralelas**
+
+- **T-001 e T-002** criam os projetos, os tipos e os contratos que todas as outras usam.
+- **T-012** precisa saber quais cópias foram descartadas (T-010) e quantas diárias há (T-011).
+- **T-014** altera o mesmo componente de limites que a T-013 e usa a contagem da T-011.
+- **T-015** junta todas as regras na ordem da seção 8 da spec.
+- **T-017** e **T-019** precisam da linha de comando funcionando.
+
+**Regras para a execução em paralelo**
+
+1. Cada task roda em seu próprio *worktree* e cria arquivos próprios, inclusive o de teste.
+2. Task paralela não altera os contratos da T-002. Se precisar, para; o contrato muda em commit
+   separado antes de as demais continuarem.
+3. Task paralela não edita este arquivo. Quem integra marca `[x]` e o hash.
+4. Integração uma a uma, na ordem dos números, rodando `dotnet test` após cada uma.
+5. Faltou regra na spec: a task para, a spec é corrigida e o `DECISIONS.md` registra.
+
+---
+
+## Fase 1 — Fundação (onda 0)
+
+- [ ] **T-001** — Cria a solução com `Reembolso.Core`, `Reembolso.Cli` e `Reembolso.Tests`
+  - **Atende:** base para todas as RN (plano DT-001)
+  - **Depende de:** —
+  - **Aceite:** `dotnet build` sem avisos; `dotnet test` executa um teste de fumaça; `Core` não
+    referencia `Cli`
+  - **Commit:**
+
+- [ ] **T-002** — Define tipos, `enum`s de status e motivo, `Politica.V3`, contrato das regras
+  eliminatórias e formatação de dinheiro das justificativas
+  - **Atende:** spec 4.1 e 4.2; RN-003 a RN-011 (contratos); plano seções 3 e 4
+  - **Depende de:** T-001
+  - **Aceite:** `Politica_V3_TemOsValoresDaPolitica`; `Formato_Dinheiro_IndependeDaCultura`
   - **Commit:**
 
 ## Fase 2 — Regras de negócio
 
-- [ ] **T-00N** — <...>
-  - **Atende:** RN-00X, AMB-00Y
-  - **Aceite:**
+- [ ] **T-003** — Arredonda valores e padroniza categorias
+  - **Atende:** RN-001, RN-002, AMB-014, AMB-016
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN001_Arredonda_MetadeParaCima` (33,333 → 33,33; 33,335 → 33,34);
+    `RN002_Categoria_IgnoraCaixaAcentoEspaco`
   - **Commit:**
 
-## Fase 3 — Casos de borda
+- [ ] **T-006** — Ignora valor zero ou negativo
+  - **Atende:** RN-003, AMB-015
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN003_ValorNegativo_Ignorado`; `RN003_ValorZero_Ignorado`
+  - **Commit:**
 
-- [ ] **T-00N** — <...>
+- [ ] **T-007** — Recusa despesa fora do período
+  - **Atende:** RN-004, AMB-013
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN004_DatasLimite_Aceitas`; `RN004_ForaDoPeriodo_Recusada`
+  - **Commit:**
 
-## Fase 4 — Saída e CLI
+- [ ] **T-008** — Recusa categoria fora da política
+  - **Atende:** RN-005
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN005_Coworking_Recusado`; `RN005_CategoriasDaPolitica_Passam`
+  - **Commit:**
 
-- [ ] **T-00N** — <...>
+- [ ] **T-009** — Exige nota fiscal acima de R$ 100,00
+  - **Atende:** RN-007, AMB-004, AMB-005
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN007_SemNota_100_00_NaoExige`; `RN007_SemNota_100_01_Recusa`;
+    `RN007_EmViagem_NaoMudaOPiso`
+  - **Commit:**
+
+- [ ] **T-010** — Resolve duplicatas e indica a despesa mantida
+  - **Atende:** RN-006, AMB-011, AMB-012
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN006_Copia_RecusadaCitandoAMantida`; `RN006_MantemAPrimeiraComNota`;
+    `RN006_DescricaoDiferente_ContinuaDuplicata`
+  - **Commit:**
+
+- [ ] **T-011** — Extrai a quantidade de diárias da descrição
+  - **Atende:** RN-008, AMB-010, AMB-019
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN008_LeDiariasENoites`; `RN008_SemPadraoOuZero_Vale1`;
+    `RN008_AcimaDosDiasDoPeriodo_Vale1`
+  - **Commit:**
+
+- [ ] **T-012** — Apura os dias de viagem
+  - **Atende:** RN-009, AMB-006, AMB-007, AMB-009, AMB-018
+  - **Depende de:** T-010, T-011 · **paralela com T-014**
+  - **Aceite:** `RN009_DoCheckInAoCheckOut`; `RN009_HotelSemNota_ComprovaViagem`;
+    `RN009_HotelForaDoPeriodo_NaoComprova`; `RN009_HotelDuplicado_SoOMantidoComprova`
+  - **Commit:**
+
+- [ ] **T-013** — Aplica o limite diário de alimentação e transporte, com ampliação em viagem
+  - **Atende:** RN-010, AMB-001, AMB-002, AMB-003, AMB-008, AMB-017
+  - **Depende de:** T-002 · **paralela** (recebe os dias de viagem prontos)
+  - **Aceite:** `RN010_ValorNoLimite_Aprovado`; `RN010_VariosNoDia_ConsomeNaOrdem`;
+    `RN010_LimiteEsgotado_Recusa`; `RN010_EmViagem_Amplia50`; `RN010_Sabado_MesmoLimite`
+  - **Commit:**
+
+- [ ] **T-014** — Aplica o limite de hospedagem por diária
+  - **Atende:** RN-011, AMB-003, AMB-008, AMB-010
+  - **Depende de:** T-011, T-013 · **paralela com T-012**
+  - **Aceite:** `RN011_LimitePorDiaria`; `RN011_ViagemNaoAmplia`;
+    `RN011_HospedagensNaoDividemLimite`
+  - **Commit:**
+
+## Fase 3 — Integração e casos de borda
+
+- [ ] **T-015** — Motor: orquestra as regras na ordem da spec e calcula o resumo
+  - **Atende:** spec seções 4.2 e 8; RN-001 a RN-011
+  - **Depende de:** T-003, T-006 a T-014 · **sequencial**
+  - **Aceite:** `Motor_PrimeiraRegraQueRecusaDefineOMotivo`; `Motor_ResumoSomaSemDiferenca`;
+    `Motor_ItensNaOrdemDaEntrada`
+  - **Commit:**
+
+- [ ] **T-018** — Testa os casos de borda que envolvem mais de uma regra
+  - **Atende:** spec seção 7; RN-001, RN-007 a RN-012
+  - **Depende de:** T-015 · **paralela com T-016**
+  - **Aceite:** `RN001_RN007_100_004_ViraCemENaoExige`; `RN010_ItemRecusado_NaoConsomeLimite`;
+    `RN009_RN010_DiaDoCheckOut_Ampliado`; `RN007_RN009_HotelSemNota_AmpliaAlimentacao`;
+    `RN008_RN011_DiariasAbsurdas_PagaUmaDiaria`; `Motor_ListaVazia_TotaisZero`
+  - **Commit:**
+
+## Fase 4 — Entrada, saída e CLI
+
+- [ ] **T-004** — Lê e valida a solicitação
+  - **Atende:** RN-012, spec 4.1
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `RN012_CampoAusente_CitaOCampo`; `RN012_TipoOuDataInvalidos_Rejeita`;
+    `RN012_InicioDepoisDoFim_Rejeita`; `RN012_IdVazio_Rejeita`; `RN012_IdRepetido_Rejeita`;
+    `RN012_FornecedorVazio_Aceita`; `RN012_ListaVazia_Aceita`
+  - **Commit:**
+
+- [ ] **T-005** — Escreve o resultado em JSON
+  - **Atende:** spec 4.2; plano DT-004
+  - **Depende de:** T-002 · **paralela**
+  - **Aceite:** `Saida_TemTodosOsCamposDaSpec`; `Saida_StatusEMotivo_ComoNaSpec`;
+    `Saida_AcentosLegiveis`
+  - **Commit:**
+
+- [ ] **T-016** — Comando `calcular`, códigos de saída e gravação segura
+  - **Atende:** spec seção 4; RN-012; plano DT-005
+  - **Depende de:** T-004, T-005, T-015 · **paralela com T-018**
+  - **Aceite:** `Cli_EntradaValida_GravaECodigo0`; `RN012_EntradaInvalida_NaoGravaECodigo1`;
+    `Cli_UsoIncorreto_Codigo2`
+  - **Commit:**
+
+- [ ] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
+  - **Atende:** spec seção 9
+  - **Depende de:** T-016 · **paralela com T-019**
+  - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` (14 itens, reembolsável R$ 815,43);
+    `Exemplo_DuasExecucoes_MesmaSaida`. Esperados copiados da spec, nunca da saída do sistema.
+  - **Commit:**
+
+- [ ] **T-019** — README (como rodar e testar) e `CLAUDE.md` apontando para o `plan.md`
+  - **Atende:** entregáveis do desafio; spec seção 9
+  - **Depende de:** T-016 · **paralela com T-017**
+  - **Aceite:** seguir o README num clone limpo gera o resultado do exemplo; `CLAUDE.md` sem
+    campos `<...>`
+  - **Commit:**
 
 ---
 
 ## Fase 5 — Envelope (criar no Dia 2)
 
-<Novas tasks a partir da mudança de requisito. Numeração continua de onde parou —
-não reinicie e não renumere as antigas: a numeração é o eixo da rastreabilidade.>
+As novas tasks começam em **T-020**. Não renumerar as anteriores.
 
 ---
 
 ## Cobertura
 
-Preencha ao fechar cada fase. É a sua própria checagem de rastreabilidade — e é
-exatamente a matriz que a correção vai montar.
+Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de cada uma.
 
-| Regra da spec | Task | Teste |
-|---|---|---|
-| RN-001 | T-00X | `<nome do teste>` |
-| RN-002 | | |
-| AMB-001 | | |
+| Regra | Ambiguidades | Task | Testado em | OK |
+|---|---|---|---|---|
+| RN-001 | AMB-016 | T-003 | T-003, T-018 | [ ] |
+| RN-002 | AMB-014 | T-003 | T-003 | [ ] |
+| RN-003 | AMB-015 | T-006 | T-006 | [ ] |
+| RN-004 | AMB-013 | T-007 | T-007 | [ ] |
+| RN-005 | — | T-008 | T-008 | [ ] |
+| RN-006 | AMB-011, AMB-012 | T-010 | T-010 | [ ] |
+| RN-007 | AMB-004, AMB-005 | T-009 | T-009, T-018 | [ ] |
+| RN-008 | AMB-010, AMB-019 | T-011 | T-011, T-018 | [ ] |
+| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018 | T-012 | T-012, T-018 | [ ] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [ ] |
+| RN-011 | AMB-003, AMB-008, AMB-010 | T-014 | T-014, T-018 | [ ] |
+| RN-012 | — | T-004 | T-004, T-016 | [ ] |
