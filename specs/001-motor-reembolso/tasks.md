@@ -55,12 +55,12 @@ T-001 → T-002 ─┬─ T-003
 
 ## Fase 1 — Fundação (onda 0)
 
-- [ ] **T-001** — Cria a solução com `Reembolso.Core`, `Reembolso.Cli` e `Reembolso.Tests`
+- [x] **T-001** — Cria a solução com `Reembolso.Core`, `Reembolso.Cli` e `Reembolso.Tests`
   - **Atende:** base para todas as RN (plano DT-001)
   - **Depende de:** —
   - **Aceite:** `dotnet build` sem avisos; `dotnet test` executa um teste de fumaça; `Core` não
     referencia `Cli`
-  - **Commit:**
+  - **Commit:** 269eac9
 
 - [ ] **T-002** — Define tipos, `enum`s de status e motivo, `Politica.V3`, contrato das regras
   eliminatórias e `ModelosJustificativa` (modelos da spec 4.3, com formatação de dinheiro e datas)
