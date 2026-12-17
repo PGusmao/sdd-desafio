@@ -1,0 +1,24 @@
+using Reembolso.Core.Dominio;
+
+namespace Reembolso.Core.Regras;
+
+/// <summary>Decisão de uma regra eliminatória: o item é recusado ou ignorado, com o texto já montado.</summary>
+public sealed record Eliminacao(Status Status, Motivo Motivo, string Justificativa);
+
+/// <summary>
+/// O que uma regra eliminatória precisa saber além da despesa.
+/// <see cref="DuplicatasMantidas"/> liga o <c>id</c> de cada cópia ao <c>id</c> da despesa mantida (RN-006).
+/// </summary>
+public sealed record ContextoAvaliacao(
+    Periodo Periodo,
+    Politica Politica,
+    IReadOnlyDictionary<string, string> DuplicatasMantidas);
+
+/// <summary>
+/// Regra eliminatória (RN-003 a RN-007). Devolve <c>null</c> se a despesa passa; senão, a decisão
+/// que encerra a avaliação. A ordem de aplicação é da spec, seção 8, e fica no motor.
+/// </summary>
+public interface IRegraEliminatoria
+{
+    Eliminacao? Avaliar(DespesaNormalizada despesa, ContextoAvaliacao contexto);
+}
