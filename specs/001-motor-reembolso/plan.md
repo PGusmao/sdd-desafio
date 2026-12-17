@@ -1,6 +1,6 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 1.0 · **Baseado na spec:** 1.1
+**Versão:** 1.1 · **Baseado na spec:** 1.2
 
 > Este arquivo define o COMO. Regra de negócio nova não entra aqui: vai para a `spec.md`.
 
@@ -8,25 +8,25 @@
 
 ## 1. Stack
 
-| Escolha | O quê | Por quê | O que descartei e por quê |
-|---|---|---|---|
-| Linguagem | C# sobre .NET 10 | Tipo `decimal` nativo, tipagem forte e SDK já instalado | Python, Node e Go: não são a escolha do autor; Node e Go ainda não têm decimal nativo |
-| Testes | xUnit | Padrão do ecossistema; `[Theory]` cobre fronteiras com vários valores | MSTest e NUnit: sem vantagem para este caso |
-| Parsing/validação | `System.Text.Json` (`JsonDocument`) com validação escrita à mão | Permite citar o campo exato no erro (RN-012) e lê número direto como `decimal` | Desserialização automática (mensagens genéricas); biblioteca de validação (dependência a mais) |
-| Aritmética monetária | `decimal`, `Math.Round(v, 2, MidpointRounding.AwayFromZero)` | Exato em base 10 | `double` (erro de ponto flutuante em dinheiro); centavos inteiros (conversão sem ganho havendo `decimal`) |
-| Linha de comando | Leitura manual dos argumentos | É um único comando com dois parâmetros | `System.CommandLine`: dependência desproporcional |
+| Escolha              | O quê                                                           | Por quê                                                                        | O que descartei e por quê                                                                                 |
+| -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Linguagem            | C# sobre .NET 10                                                | Tipo `decimal` nativo, tipagem forte e SDK já instalado                        | Python, Node e Go: não são a escolha do autor; Node e Go ainda não têm decimal nativo                     |
+| Testes               | xUnit                                                           | Padrão do ecossistema; `[Theory]` cobre fronteiras com vários valores          | MSTest e NUnit: sem vantagem para este caso                                                               |
+| Parsing/validação    | `System.Text.Json` (`JsonDocument`) com validação escrita à mão | Permite citar o campo exato no erro (RN-012) e lê número direto como `decimal` | Desserialização automática (mensagens genéricas); biblioteca de validação (dependência a mais)            |
+| Aritmética monetária | `decimal`, `Math.Round(v, 2, MidpointRounding.AwayFromZero)`    | Exato em base 10                                                               | `double` (erro de ponto flutuante em dinheiro); centavos inteiros (conversão sem ganho havendo `decimal`) |
+| Linha de comando     | Leitura manual dos argumentos                                   | É um único comando com dois parâmetros                                         | `System.CommandLine`: dependência desproporcional                                                         |
 
 O código de produção não usa pacote externo; só o projeto de testes.
 
 ### Comandos
 
-| Ação | Comando |
-|---|---|
-| Compilar | `dotnet build` |
-| Rodar | `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --output resultado.json` |
-| Testar | `dotnet test` |
-| Testar uma regra | `dotnet test --filter "FullyQualifiedName~RN010"` |
-| Formatar (verificação) | `dotnet format --verify-no-changes` |
+| Ação                   | Comando                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Compilar               | `dotnet build`                                                                                                      |
+| Rodar                  | `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --output resultado.json` |
+| Testar                 | `dotnet test`                                                                                                       |
+| Testar uma regra       | `dotnet test --filter "FullyQualifiedName~RN010"`                                                                   |
+| Formatar (verificação) | `dotnet format --verify-no-changes`                                                                                 |
 
 ## 2. Arquitetura
 
@@ -46,16 +46,17 @@ tests/
   Reembolso.Tests/
 ```
 
-| Peça | Faz | Regras |
-|---|---|---|
-| `LeitorSolicitacao` (Cli) | Lê o JSON, valida e monta a `Solicitacao` | RN-012 |
-| `Normalizador` (Core) | Arredonda valores e padroniza categorias | RN-001, RN-002 |
-| `CalendarioViagem` (Core) | Extrai diárias e apura os dias de viagem, ignorando cópias | RN-008, RN-009 |
-| `ResolvedorDuplicatas` (Core) | Indica, para cada cópia, qual despesa foi mantida | RN-006 |
-| Regras eliminatórias (Core) | Valor, período, categoria, duplicata, nota | RN-003 a RN-007 |
-| `AplicadorLimites` (Core) | Consome o limite diário e o de hospedagem | RN-010, RN-011 |
-| `Motor` (Core) | Orquestra a ordem da seção 8 da spec e soma os totais | — |
-| `EscritorResultado` (Cli) | Serializa o resultado | spec 4.2 |
+| Peça                          | Faz                                                                                               | Regras          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- | --------------- |
+| `LeitorSolicitacao` (Cli)     | Lê o JSON, valida e monta a `Solicitacao`                                                         | RN-012          |
+| `Normalizador` (Core)         | Arredonda valores e padroniza categorias; gera também a chave padronizada do fornecedor           | RN-001, RN-002  |
+| `CalendarioViagem` (Core)     | Extrai diárias (padrão da seção 4.1) e apura os dias de viagem, ignorando cópias                  | RN-008, RN-009  |
+| `ResolvedorDuplicatas` (Core) | Indica, para cada cópia, qual despesa foi mantida; compara categoria e fornecedor já padronizados | RN-006          |
+| Regras eliminatórias (Core)   | Valor, período, categoria, duplicata, nota                                                        | RN-003 a RN-007 |
+| `AplicadorLimites` (Core)     | Consome o limite diário e o de hospedagem                                                         | RN-010, RN-011  |
+| `ModelosJustificativa` (Core) | Um método por modelo da spec 4.3; formata dinheiro e datas                                        | spec 4.3        |
+| `Motor` (Core)                | Orquestra a ordem da seção 8 da spec e soma os totais                                             | —               |
+| `EscritorResultado` (Cli)     | Serializa o resultado                                                                             | spec 4.2        |
 
 **Fronteiras:** `Reembolso.Core` não referencia JSON, arquivo, console, relógio nem cultura do
 sistema. A dependência é só `Cli → Core`, garantida pela referência entre projetos. Uma mudança
@@ -65,14 +66,14 @@ de política deve tocar apenas o `Core`; uma mudança de formato, apenas o `Cli`
 
 Todos os tipos são `record` imutáveis.
 
-| Tipo | Campos principais |
-|---|---|
-| `Solicitacao` | `Colaborador`, `Periodo`, `IReadOnlyList<Despesa>` |
-| `Periodo` | `Competencia`, `Inicio`, `Fim` (`DateOnly`) |
-| `Despesa` | `Id`, `Data`, `Categoria` (texto declarado), `Descricao`, `Fornecedor`, `Valor`, `TemNotaFiscal` |
-| `DespesaNormalizada` | a `Despesa`, `CategoriaPadronizada`, `ValorArredondado`, posição na entrada |
-| `ResultadoItem` | `Id`, `Data`, `Categoria`, `ValorSolicitado`, `ValorReembolsavel`, `Status`, `Motivo`, `Justificativa`, `EmViagem`, `LimiteAplicado` (`decimal?`) |
-| `Resultado` | `Colaborador`, `Periodo`, `Resumo`, `IReadOnlyList<ResultadoItem>` |
+| Tipo                 | Campos principais                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Solicitacao`        | `Colaborador`, `Periodo`, `IReadOnlyList<Despesa>`                                                                                                |
+| `Periodo`            | `Competencia`, `Inicio`, `Fim` (`DateOnly`)                                                                                                       |
+| `Despesa`            | `Id`, `Data`, `Categoria` (texto declarado), `Descricao`, `Fornecedor`, `Valor`, `TemNotaFiscal`                                                  |
+| `DespesaNormalizada` | a `Despesa`, `CategoriaPadronizada`, `ValorArredondado`, posição na entrada                                                                       |
+| `ResultadoItem`      | `Id`, `Data`, `Categoria`, `ValorSolicitado`, `ValorReembolsavel`, `Status`, `Motivo`, `Justificativa`, `EmViagem`, `LimiteAplicado` (`decimal?`) |
+| `Resultado`          | `Colaborador`, `Periodo`, `Resumo`, `IReadOnlyList<ResultadoItem>`                                                                                |
 
 - `Status` e `Motivo` são `enum`; o texto da saída é definido no `EscritorResultado`.
 - A categoria padronizada continua sendo texto, porque a saída precisa mostrar também as que
@@ -83,15 +84,52 @@ Todos os tipos são `record` imutáveis.
 
 Um único objeto `Politica`, entregue ao `Motor` por parâmetro:
 
-| Propriedade | Valor v3 |
-|---|---|
-| Limite diário por categoria | alimentação 60; transporte urbano 80 |
-| Limite por diária de hospedagem | 250 |
-| Piso de nota fiscal (estritamente acima) | 100 |
-| Fator de viagem | 1,5 |
-| Categorias ampliadas em viagem | alimentação, transporte urbano |
+| Propriedade                              | Valor v3                             |
+| ---------------------------------------- | ------------------------------------ |
+| Limite diário por categoria              | alimentação 60; transporte urbano 80 |
+| Limite por diária de hospedagem          | 250                                  |
+| Piso de nota fiscal (estritamente acima) | 100                                  |
+| Fator de viagem                          | 1,5                                  |
+| Categorias ampliadas em viagem           | alimentação, transporte urbano       |
 
 `Politica.V3` é a única fonte desses números no código. Nenhuma regra usa valor literal.
+
+### 4.1 Padrões de texto
+
+Dois pontos da spec dependem de reconhecer texto livre. Os padrões moram em um único lugar
+(`Normalizador` e `CalendarioViagem`) e nada mais no código repete essas expressões.
+
+**Texto padronizado** (categoria, RN-002; chave do fornecedor, RN-006). Em duas etapas:
+
+1. Decompor os acentos (`NormalizationForm.FormD`), descartar as marcas combinantes
+   (`UnicodeCategory.NonSpacingMark`) e converter para minúsculas (`ToLowerInvariant`).
+2. Trocar cada sequência de não letra e não dígito por um `_` e aparar os `_` das pontas:
+
+```
+substituir   [^\p{L}\p{N}]+   por   _      depois   Trim('_')
+```
+
+Texto sem nenhuma letra ou dígito resulta em `""`. O resultado só é usado para comparar e para
+a `categoria` da saída; o fornecedor da saída não é alterado.
+
+**Quantidade de diárias** (RN-008). Aplicada ao texto da descrição depois da etapa 1 acima
+(sem acentos, minúsculas), usando a primeira ocorrência (`Regex.Match`):
+
+```
+(?<![\p{L}\p{N}])(?<![0-9][.,])([0-9]+)\s*(?:diarias?|noites?|pernoites?)(?![\p{L}\p{N}])
+```
+
+| Trecho                              | Faz o quê                                                             |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `(?<![\p{L}\p{N}])`                 | O número não está colado em letra ou dígito (`Apto2 noites` não vale) |
+| `(?<![0-9][.,])`                    | O número não é a parte decimal de outro (`1,5 diarias` não vale)      |
+| `([0-9]+)`                          | O número inteiro, só algarismos ASCII                                 |
+| `\s*`                               | Espaços opcionais entre o número e a palavra                          |
+| `(?:diarias?\|noites?\|pernoites?)` | As três palavras, singular ou plural                                  |
+| `(?![\p{L}\p{N}])`                  | A palavra termina ali (`diariamente` não vale)                        |
+
+O número é lido com `TryParse`; se não couber no tipo (estouro), é tratado como maior que os dias
+do período, ou seja, vale 1 diária. Zero também vale 1 (RN-008).
 
 ## 5. Decisões técnicas
 
@@ -139,6 +177,30 @@ renomeado.
 **Alternativa descartada:** gravar um JSON de erro no `--output` — a spec diz que não se grava.
 **Consequência:** nunca sobra resultado pela metade; um `--output` anterior não é tocado.
 
+### DT-006 — Padrões de texto por expressão regular
+
+**Contexto:** a spec 1.2 (AMB-020, AMB-022) aceita variações de escrita de categoria, fornecedor e
+diárias (separadores, espaços opcionais, "pernoite", palavra inteira).
+**Decisão:** uma expressão regular para cada padrão, na seção 4.1, com a normalização de acentos
+feita antes, para que as expressões lidem só com ASCII e classes Unicode.
+**Alternativa descartada:** análise caractere a caractere à mão — mais código para as mesmas
+regras e mais difícil de comparar com o texto da spec. Quebrar a descrição por espaços — não
+reconhece `2diarias`.
+**Consequência:** mudar uma palavra aceita (ex.: incluir "estadia") é uma linha; o risco é a
+expressão ficar ilegível, por isso a tabela da seção 4.1 explica cada trecho.
+
+### DT-007 — Modelos de justificativa no código, um método por modelo
+
+**Contexto:** a spec 1.2 (seção 4.3) fixa o texto exato da `justificativa` por `motivo`; os testes
+comparam o texto inteiro.
+**Decisão:** `ModelosJustificativa` com um método por modelo, recebendo os valores já calculados
+pela regra e devolvendo o texto. A formatação de dinheiro (`R$ 1.250,00`, `-R$ 45,00`) e de datas
+(`dd/mm/aaaa`) fica nesta classe, com cultura fixa `pt-BR` (DT-004).
+**Alternativa descartada:** textos em arquivo de recursos ou de configuração — um segundo lugar
+onde o texto pode divergir da spec, sem ganho, já que ninguém troca o idioma. Montar a frase dentro
+de cada regra — o texto fica espalhado e não se confere contra a spec de uma vez.
+**Consequência:** uma regra nunca escreve frase; ela entrega números a um método.
+
 ## 6. Estratégia de testes
 
 - **Nível:** maioria unitária sobre o `Core` (uma classe por regra); poucos testes de leitura e
@@ -146,6 +208,10 @@ renomeado.
 - **Cada `RN-NNN` tem teste?** Toda RN tem pelo menos um teste com o caso do campo **Aceite**,
   registrado na tabela de cobertura do `tasks.md`.
 - **Casos de borda (seção 7 da spec):** um teste para cada linha da tabela.
+- **Justificativas (seção 4.3 da spec):** um teste por modelo, com o texto exato copiado da spec;
+  o teste do exemplo confere também `em_viagem` e `limite_aplicado` da tabela da seção 9.
+- **Padrões de texto:** as tabelas de exemplos da RN-002 e da RN-008 viram `[Theory]`, uma linha
+  por exemplo.
 - **Critério geral:** `despesas-exemplo.json` é comparado, item a item e nos totais, com a tabela
   da seção 9 da spec (total reembolsável R$ 815,43). Os valores esperados vêm da spec, nunca de
   uma execução do próprio sistema.
@@ -154,9 +220,9 @@ renomeado.
 
 ## 7. Riscos
 
-| Risco | Probabilidade | O que faço se acontecer |
-|---|---|---|
-| Mudança do dia 2 não cabe no modelo (ex.: campo novo ou regra entre despesas) | Média | Spec e `DECISIONS.md` primeiro; ajustar o tipo ou incluir um pré-cálculo como o de viagem |
-| Descrição de diárias fora do padrão previsto | Média | Vale 1 diária (RN-008); se o padrão mudar, muda na spec antes |
-| Ambiente de correção sem .NET 10 | Baixa | README declara o pré-requisito e a versão |
-| Decisão "a revisar" da spec ser alterada | Média | Cada uma está isolada numa regra; ajustar teste e regra correspondente |
+| Risco                                                                         | Probabilidade | O que faço se acontecer                                                                   |
+| ----------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| Mudança do dia 2 não cabe no modelo (ex.: campo novo ou regra entre despesas) | Média         | Spec e `DECISIONS.md` primeiro; ajustar o tipo ou incluir um pré-cálculo como o de viagem |
+| Descrição de diárias fora do padrão previsto                                  | Média         | Vale 1 diária (RN-008); se o padrão mudar, muda na spec antes                             |
+| Ambiente de correção sem .NET 10                                              | Baixa         | README declara o pré-requisito e a versão                                                 |
+| Decisão "a revisar" da spec ser alterada                                      | Média         | Cada uma está isolada numa regra; ajustar teste e regra correspondente                    |
