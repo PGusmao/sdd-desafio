@@ -1,9 +1,12 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 1.0 · **Baseado na spec:** 1.1 e no plano 1.0
+**Versão:** 1.1 · **Baseado na spec:** 1.2 e no plano 1.1
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
+
+**Justificativas:** toda task que decide um `motivo` obtém o texto de `ModelosJustificativa`
+(T-002, spec 4.3); nenhuma task escreve frase própria.
 
 **Formato do commit:** `feat(T-003): <descrição>` · `test(T-018): <descrição>` ·
 `docs(T-019): <descrição>`. Marcação e hash neste arquivo: `docs(tasks): conclui T-003`.
@@ -60,19 +63,23 @@ T-001 → T-002 ─┬─ T-003
   - **Commit:**
 
 - [ ] **T-002** — Define tipos, `enum`s de status e motivo, `Politica.V3`, contrato das regras
-  eliminatórias e formatação de dinheiro das justificativas
-  - **Atende:** spec 4.1 e 4.2; RN-003 a RN-011 (contratos); plano seções 3 e 4
+  eliminatórias e `ModelosJustificativa` (modelos da spec 4.3, com formatação de dinheiro e datas)
+  - **Atende:** spec 4.1, 4.2 e 4.3; RN-003 a RN-011 (contratos); plano seções 3 e 4 e DT-007
   - **Depende de:** T-001
   - **Aceite:** `Politica_V3_TemOsValoresDaPolitica`; `Formato_Dinheiro_IndependeDaCultura`
+    (`R$ 1.250,00`, `-R$ 45,00`); `Formato_Data_ddMMaaaa`;
+    `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` (todos os modelos e variações da seção 4.3)
   - **Commit:**
 
 ## Fase 2 — Regras de negócio
 
 - [ ] **T-003** — Arredonda valores e padroniza categorias
-  - **Atende:** RN-001, RN-002, AMB-014, AMB-016
+  - **Atende:** RN-001, RN-002, AMB-014, AMB-016, AMB-020; plano 4.1 e DT-006
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN001_Arredonda_MetadeParaCima` (33,333 → 33,33; 33,335 → 33,34);
-    `RN002_Categoria_IgnoraCaixaAcentoEspaco`
+    `RN002_Categoria_IgnoraCaixaAcentoEspaco`; `RN002_Separadores_ViramUnderscore` (um caso por
+    exemplo da RN-002); `RN002_SemSeparador_NaoEDaPolitica`; `RN002_SoSimbolos_FicaVazia`;
+    `RN002_ChaveDoFornecedor_PadronizaSemAlterarOTexto`
   - **Commit:**
 
 - [ ] **T-006** — Ignora valor zero ou negativo
@@ -82,9 +89,10 @@ T-001 → T-002 ─┬─ T-003
   - **Commit:**
 
 - [ ] **T-007** — Recusa despesa fora do período
-  - **Atende:** RN-004, AMB-013
+  - **Atende:** RN-004, AMB-013, AMB-021
   - **Depende de:** T-002 · **paralela**
-  - **Aceite:** `RN004_DatasLimite_Aceitas`; `RN004_ForaDoPeriodo_Recusada`
+  - **Aceite:** `RN004_DatasLimite_Aceitas`; `RN004_ForaDoPeriodo_Recusada`;
+    `RN004_Hospedagem_ValeACheckIn` (check-in em 30/07 passa; antes de `inicio` recusa)
   - **Commit:**
 
 - [ ] **T-008** — Recusa categoria fora da política
@@ -104,14 +112,18 @@ T-001 → T-002 ─┬─ T-003
   - **Atende:** RN-006, AMB-011, AMB-012
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN006_Copia_RecusadaCitandoAMantida`; `RN006_MantemAPrimeiraComNota`;
-    `RN006_DescricaoDiferente_ContinuaDuplicata`
+    `RN006_DescricaoDiferente_ContinuaDuplicata`;
+    `RN006_CategoriaEFornecedor_ComparadosPadronizados` (`ALIMENTACAO` × `alimentacao`;
+    `Bistro Central` × `bistro-central`); `RN006_TresCopias_MantemUma`
   - **Commit:**
 
 - [ ] **T-011** — Extrai a quantidade de diárias da descrição
-  - **Atende:** RN-008, AMB-010, AMB-019
+  - **Atende:** RN-008, AMB-010, AMB-019, AMB-022; plano 4.1 e DT-006
   - **Depende de:** T-002 · **paralela**
-  - **Aceite:** `RN008_LeDiariasENoites`; `RN008_SemPadraoOuZero_Vale1`;
-    `RN008_AcimaDosDiasDoPeriodo_Vale1`
+  - **Aceite:** `RN008_LeDiariasNoitesEPernoites`; `RN008_EspacoOpcional`;
+    `RN008_PrimeiraOcorrenciaValida`; `RN008_SemPadraoOuZero_Vale1`;
+    `RN008_DecimalNumeroColadoOuPalavraMaior_Vale1`; `RN008_AcimaDosDiasDoPeriodo_Vale1`;
+    todos os exemplos da tabela da RN-008 como `[Theory]`
   - **Commit:**
 
 - [ ] **T-012** — Apura os dias de viagem
@@ -129,10 +141,11 @@ T-001 → T-002 ─┬─ T-003
   - **Commit:**
 
 - [ ] **T-014** — Aplica o limite de hospedagem por diária
-  - **Atende:** RN-011, AMB-003, AMB-008, AMB-010
+  - **Atende:** RN-011, AMB-003, AMB-008, AMB-010, AMB-021
   - **Depende de:** T-011, T-013 · **paralela com T-012**
   - **Aceite:** `RN011_LimitePorDiaria`; `RN011_ViagemNaoAmplia`;
-    `RN011_HospedagensNaoDividemLimite`
+    `RN011_HospedagensNaoDividemLimite`; `RN011_LimiteAplicado_E250VezesDiarias`;
+    `RN011_CheckInNoFimDoPeriodo_PagaDiariasInteiras`
   - **Commit:**
 
 ## Fase 3 — Integração e casos de borda
@@ -145,11 +158,16 @@ T-001 → T-002 ─┬─ T-003
   - **Commit:**
 
 - [ ] **T-018** — Testa os casos de borda que envolvem mais de uma regra
-  - **Atende:** spec seção 7; RN-001, RN-007 a RN-012
+  - **Atende:** spec seção 7; RN-001 a RN-012
   - **Depende de:** T-015 · **paralela com T-016**
   - **Aceite:** `RN001_RN007_100_004_ViraCemENaoExige`; `RN010_ItemRecusado_NaoConsomeLimite`;
     `RN009_RN010_DiaDoCheckOut_Ampliado`; `RN007_RN009_HotelSemNota_AmpliaAlimentacao`;
-    `RN008_RN011_DiariasAbsurdas_PagaUmaDiaria`; `Motor_ListaVazia_TotaisZero`
+    `RN008_RN011_DiariasAbsurdas_PagaUmaDiaria`; `Motor_ListaVazia_TotaisZero`;
+    `RN001_RN003_0_004_ViraZeroEIgnorado`; `RN002_RN005_CategoriaVazia_Recusa`;
+    `RN002_RN005_CategoriaSemSeparador_Recusa`; `RN002_RN006_DuplicataComGrafiaDiferente`;
+    `RN006_TresCopias_UmaPagaDuasCitamAMesma`;
+    `RN004_RN011_HospedagemTerminaAposPeriodo_PagaInteira`;
+    `RN008_EscritasVariadasDeDiarias_2_3_1_1`
   - **Commit:**
 
 ## Fase 4 — Entrada, saída e CLI
@@ -179,7 +197,8 @@ T-001 → T-002 ─┬─ T-003
 - [ ] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
   - **Atende:** spec seção 9
   - **Depende de:** T-016 · **paralela com T-019**
-  - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` (14 itens, reembolsável R$ 815,43);
+  - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` (14 itens, reembolsável R$ 815,43, com `em_viagem` e
+    `limite_aplicado` de cada item); `Exemplo_Justificativas_D001eD002_TextoDaSpec` (seção 4.2);
     `Exemplo_DuasExecucoes_MesmaSaida`. Esperados copiados da spec, nunca da saída do sistema.
   - **Commit:**
 
@@ -205,14 +224,15 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
 | RN-001 | AMB-016 | T-003 | T-003, T-018 | [ ] |
-| RN-002 | AMB-014 | T-003 | T-003 | [ ] |
-| RN-003 | AMB-015 | T-006 | T-006 | [ ] |
-| RN-004 | AMB-013 | T-007 | T-007 | [ ] |
+| RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [ ] |
+| RN-003 | AMB-015 | T-006 | T-006, T-018 | [ ] |
+| RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [ ] |
 | RN-005 | — | T-008 | T-008 | [ ] |
-| RN-006 | AMB-011, AMB-012 | T-010 | T-010 | [ ] |
+| RN-006 | AMB-011, AMB-012 | T-010 | T-010, T-018 | [ ] |
 | RN-007 | AMB-004, AMB-005 | T-009 | T-009, T-018 | [ ] |
-| RN-008 | AMB-010, AMB-019 | T-011 | T-011, T-018 | [ ] |
+| RN-008 | AMB-010, AMB-019, AMB-022 | T-011 | T-011, T-018 | [ ] |
 | RN-009 | AMB-006, AMB-007, AMB-009, AMB-018 | T-012 | T-012, T-018 | [ ] |
 | RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [ ] |
-| RN-011 | AMB-003, AMB-008, AMB-010 | T-014 | T-014, T-018 | [ ] |
+| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014 | T-014, T-018 | [ ] |
 | RN-012 | — | T-004 | T-004, T-016 | [ ] |
+| Spec 4.3 (justificativas) | — | T-002 | T-002, T-017 | [ ] |
