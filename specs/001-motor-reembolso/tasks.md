@@ -62,14 +62,14 @@ T-001 → T-002 ─┬─ T-003
     referencia `Cli`
   - **Commit:** 269eac9
 
-- [ ] **T-002** — Define tipos, `enum`s de status e motivo, `Politica.V3`, contrato das regras
+- [x] **T-002** — Define tipos, `enum`s de status e motivo, `Politica.V3`, contrato das regras
   eliminatórias e `ModelosJustificativa` (modelos da spec 4.3, com formatação de dinheiro e datas)
   - **Atende:** spec 4.1, 4.2 e 4.3; RN-003 a RN-011 (contratos); plano seções 3 e 4 e DT-007
   - **Depende de:** T-001
   - **Aceite:** `Politica_V3_TemOsValoresDaPolitica`; `Formato_Dinheiro_IndependeDaCultura`
     (`R$ 1.250,00`, `-R$ 45,00`); `Formato_Data_ddMMaaaa`;
     `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` (todos os modelos e variações da seção 4.3)
-  - **Commit:**
+  - **Commit:** a0dba1d
 
 ## Fase 2 — Regras de negócio
 
