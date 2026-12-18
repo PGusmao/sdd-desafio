@@ -1,9 +1,7 @@
 # CLAUDE.md
 
 > Este arquivo é lido pelo Claude Code no início de toda sessão. É onde moram as
-> convenções que você não quer repetir em todo prompt.
-> Substitua os `<...>` e apague o que não usar. Mantenha curto — CLAUDE.md longo
-> é CLAUDE.md ignorado.
+> convenções que você não quer repetir em todo prompt. Mantenha curto.
 
 ## O projeto
 
@@ -34,16 +32,28 @@ Se o que eu pedi não está coberto por nenhuma task, me avise em vez de impleme
 
 ## Stack e comandos
 
-- Linguagem: `<...>`
-- Rodar: `<comando>`
-- Testes: `<comando>`
-- Lint/format: `<comando>`
+- Linguagem: C# sobre .NET 10, testes com xUnit (detalhes e motivos em `plan.md`, seção 1).
+- Rodar: `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --output resultado.json`
+- Testes: `dotnet test` (uma regra: `dotnet test --filter "FullyQualifiedName~RN010"`)
+- Lint/format: `dotnet format --verify-no-changes`; avisos de compilação são erros (`TreatWarningsAsErrors`).
 
 ## Convenções de código
 
-- `<nomenclatura, estrutura de pastas, tratamento de erro, o que for relevante>`
-- Valores monetários: `<como são representados — decimal, centavos em inteiro, etc.>`
+A arquitetura e as decisões técnicas estão em `plan.md`; aqui só o que não se pode esquecer.
+
+- Nomes de domínio e de testes em português. Testes: `RNxxx_Descricao`, com o número da regra da spec.
+- `Reembolso.Core` é puro: sem JSON, arquivo, console, relógio nem cultura. `Reembolso.Cli` é fino
+  (argumentos, JSON, gravação). A dependência é só `Cli → Core`.
+- Textos de justificativa só em `ModelosJustificativa`; um método por modelo da spec 4.3.
+- Política só em `Politica.V3`; nenhuma regra usa número literal.
+- Regras eliminatórias implementam `IRegraEliminatoria`; a ordem das regras é definida só no `Motor`.
+- Erro de entrada: mensagem em `stderr` e código de saída 1; uso incorreto, 2 (`plan.md`, DT-005).
+- Valores monetários: `decimal`, arredondado com `Math.Round(v, 2, MidpointRounding.AwayFromZero)` (RN-001).
+  Nunca `double`.
 
 ## Fora de escopo
 
-- `<o que este projeto explicitamente não faz — evita que o agente invente feature>`
+Não implemente (spec, seção 3): pagamento ou integração com folha/banco/contabilidade; fluxo de aprovação
+humana ou revisão manual; validação da nota fiscal em si; histórico entre execuções; mais de um colaborador
+por solicitação; conversão de moedas; abatimento de estornos do total; limites por cargo, centro de custo ou
+cidade; calendário de fins de semana e feriados.
