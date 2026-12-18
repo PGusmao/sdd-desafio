@@ -106,16 +106,14 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `RN007_SemNota_100_00_NaoExige`; `RN007_SemNota_100_01_Recusa`;
     `RN007_EmViagem_NaoMudaOPiso`
   - **Commit:** ebb41e8
-- [ ] **T-010** — Resolve duplicatas e indica a despesa mantida
+- [x] **T-010** — Resolve duplicatas e indica a despesa mantida
   - **Atende:** RN-006, AMB-011, AMB-012
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN006_Copia_RecusadaCitandoAMantida`; `RN006_MantemAPrimeiraComNota`;
     `RN006_DescricaoDiferente_ContinuaDuplicata`;
     `RN006_CategoriaEFornecedor_ComparadosPadronizados` (`ALIMENTACAO` × `alimentacao`;
     `Bistro Central` × `bistro-central`); `RN006_TresCopias_MantemUma`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 383c17a
 - [x] **T-011** — Extrai a quantidade de diárias da descrição
   - **Atende:** RN-008, AMB-010, AMB-019, AMB-022; plano 4.1 e DT-006
   - **Depende de:** T-002 · **paralela**
