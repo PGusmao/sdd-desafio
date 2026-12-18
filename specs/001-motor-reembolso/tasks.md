@@ -124,14 +124,12 @@ T-001 → T-002 ─┬─ T-003
   - **Nota:** `0 noites e 2 diarias` vale 1 (vale a primeira ocorrência, e zero vira 1). A T-012 acrescenta o
     método de dias de viagem à mesma classe `CalendarioViagem` (parcial).
   - **Commit:** a558b06
-- [ ] **T-012** — Apura os dias de viagem
+- [x] **T-012** — Apura os dias de viagem
   - **Atende:** RN-009, AMB-006, AMB-007, AMB-009, AMB-018
   - **Depende de:** T-010, T-011 · **paralela com T-014**
   - **Aceite:** `RN009_DoCheckInAoCheckOut`; `RN009_HotelSemNota_ComprovaViagem`;
     `RN009_HotelForaDoPeriodo_NaoComprova`; `RN009_HotelDuplicado_SoOMantidoComprova`
-  - **Status:** em andamento (onda 2, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 295c666
 - [x] **T-013** — Aplica o limite diário de alimentação e transporte, com ampliação em viagem
   - **Atende:** RN-010, AMB-001, AMB-002, AMB-003, AMB-008, AMB-017
   - **Depende de:** T-002 · **paralela** (recebe os dias de viagem prontos)
