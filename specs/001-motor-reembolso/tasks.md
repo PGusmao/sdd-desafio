@@ -178,14 +178,12 @@ T-001 → T-002 ─┬─ T-003
     `RN012_InicioDepoisDoFim_Rejeita`; `RN012_IdVazio_Rejeita`; `RN012_IdRepetido_Rejeita`;
     `RN012_FornecedorVazio_Aceita`; `RN012_ListaVazia_Aceita`
   - **Commit:** 2fa30db
-- [ ] **T-005** — Escreve o resultado em JSON
+- [x] **T-005** — Escreve o resultado em JSON
   - **Atende:** spec 4.2; plano DT-004
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `Saida_TemTodosOsCamposDaSpec`; `Saida_StatusEMotivo_ComoNaSpec`;
     `Saida_AcentosLegiveis`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 37483b8
 - [ ] **T-016** — Comando `calcular`, códigos de saída e gravação segura
   - **Atende:** spec seção 4; RN-012; plano DT-005
   - **Depende de:** T-004, T-005, T-015 · **paralela com T-018**
