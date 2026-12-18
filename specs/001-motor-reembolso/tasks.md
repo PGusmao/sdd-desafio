@@ -150,6 +150,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-003, T-006 a T-014 · **sequencial**
   - **Aceite:** `Motor_PrimeiraRegraQueRecusaDefineOMotivo`; `Motor_ResumoSomaSemDiferenca`;
     `Motor_ItensNaOrdemDaEntrada`
+  - **Status:** em andamento (integração, feita pelo coordenador)
   - **Commit:**
 
 - [ ] **T-018** — Testa os casos de borda que envolvem mais de uma regra
