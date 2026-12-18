@@ -228,7 +228,7 @@ T-001 → T-002 ─┬─ T-003
 
 ## Fase 5 — Correções
 
-- [ ] **T-020** — Fix RN-008 e RN-006: `noite` volta a ser lida, vale a maior ocorrência válida, diárias
+- [x] **T-020** — Fix RN-008 e RN-006: `noite` volta a ser lida, vale a maior ocorrência válida, diárias
   inválidas recusam a hospedagem e a mantida de uma hospedagem duplicada é a de diárias válidas, com a nota
   da outra
   - **Atende:** RN-006, RN-007, RN-008, RN-009; spec 4.2, 4.3 e 8; AMB-019, AMB-022, AMB-023, AMB-024; D-004,
@@ -269,7 +269,7 @@ T-001 → T-002 ─┬─ T-003
     vale 3 diárias, como já valia na spec 1.3, e continua recusado por falta de nota e `em_viagem` (22 a
     25/07); nenhuma outra despesa cai nessas datas, então a seção 9 não muda. O código atual segue a spec 1.3
     até esta task. O critério do sinal de menos (AMB-023) está decidido: `-` colado ao número é negativo.
-  - **Commit:**
+  - **Commit:** e0f3523
 
 ---
 
@@ -290,11 +290,11 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 | RN-003 | AMB-015 | T-006 | T-006, T-018 | [x] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
 | RN-005 | — | T-008 | T-008 | [x] |
-| RN-006 | AMB-011, AMB-012, AMB-024 | T-010, T-020 | T-010, T-018, T-020 | [ ] |
-| RN-007 | AMB-004, AMB-005, AMB-024 | T-009, T-020 | T-009, T-018, T-020 | [ ] |
-| RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [ ] |
-| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024 | T-012, T-020 | T-012, T-018, T-020 | [ ] |
+| RN-006 | AMB-011, AMB-012, AMB-024 | T-010, T-020 | T-010, T-018, T-020 | [x] |
+| RN-007 | AMB-004, AMB-005, AMB-024 | T-009, T-020 | T-009, T-018, T-020 | [x] |
+| RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [x] |
+| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024 | T-012, T-020 | T-012, T-018, T-020 | [x] |
 | RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [x] |
 | RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014 | T-014, T-018 | [x] |
 | RN-012 | — | T-004 | T-004, T-016 | [x] |
-| Spec 4.3 (justificativas) | — | T-002, T-020 | T-002, T-017, T-020 | [ ] |
+| Spec 4.3 (justificativas) | — | T-002, T-020 | T-002, T-017, T-020 | [x] |
