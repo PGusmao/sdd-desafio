@@ -218,16 +218,16 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
-| RN-001 | AMB-016 | T-003 | T-003, T-018 | [ ] |
-| RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [ ] |
-| RN-003 | AMB-015 | T-006 | T-006, T-018 | [ ] |
-| RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [ ] |
-| RN-005 | — | T-008 | T-008 | [ ] |
-| RN-006 | AMB-011, AMB-012 | T-010 | T-010, T-018 | [ ] |
-| RN-007 | AMB-004, AMB-005 | T-009 | T-009, T-018 | [ ] |
-| RN-008 | AMB-010, AMB-019, AMB-022 | T-011 | T-011, T-018 | [ ] |
-| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018 | T-012 | T-012, T-018 | [ ] |
-| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [ ] |
-| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014 | T-014, T-018 | [ ] |
-| RN-012 | — | T-004 | T-004, T-016 | [ ] |
-| Spec 4.3 (justificativas) | — | T-002 | T-002, T-017 | [ ] |
+| RN-001 | AMB-016 | T-003 | T-003, T-018 | [x] |
+| RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [x] |
+| RN-003 | AMB-015 | T-006 | T-006, T-018 | [x] |
+| RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
+| RN-005 | — | T-008 | T-008 | [x] |
+| RN-006 | AMB-011, AMB-012 | T-010 | T-010, T-018 | [x] |
+| RN-007 | AMB-004, AMB-005 | T-009 | T-009, T-018 | [x] |
+| RN-008 | AMB-010, AMB-019, AMB-022 | T-011 | T-011, T-018 | [x] |
+| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018 | T-012 | T-012, T-018 | [x] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [x] |
+| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014 | T-014, T-018 | [x] |
+| RN-012 | — | T-004 | T-004, T-016 | [x] |
+| Spec 4.3 (justificativas) | — | T-002 | T-002, T-017 | [x] |
