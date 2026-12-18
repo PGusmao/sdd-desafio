@@ -121,6 +121,8 @@ T-001 → T-002 ─┬─ T-003
     `RN008_PrimeiraOcorrenciaValida`; `RN008_SemPadraoOuZero_Vale1`;
     `RN008_DecimalNumeroColadoOuPalavraMaior_Vale1`; `RN008_AcimaDosDiasDoPeriodo_Vale1`;
     todos os exemplos da tabela da RN-008 como `[Theory]`
+  - **Nota:** `0 noites e 2 diarias` vale 1 (vale a primeira ocorrência, e zero vira 1). A T-012 acrescenta o
+    método de dias de viagem à mesma classe `CalendarioViagem` (parcial).
   - **Commit:** a558b06
 - [ ] **T-012** — Apura os dias de viagem
   - **Atende:** RN-009, AMB-006, AMB-007, AMB-009, AMB-018
@@ -175,12 +177,16 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `RN012_CampoAusente_CitaOCampo`; `RN012_TipoOuDataInvalidos_Rejeita`;
     `RN012_InicioDepoisDoFim_Rejeita`; `RN012_IdVazio_Rejeita`; `RN012_IdRepetido_Rejeita`;
     `RN012_FornecedorVazio_Aceita`; `RN012_ListaVazia_Aceita`
+  - **Nota:** `periodo.competencia` é aceito como qualquer texto (a spec a chama de informativa); `id` repetido
+    é comparado de forma exata (`D-1` ≠ `d-1`); a spec não diz mais que isso. Revisar com a T-016/T-017 se preciso.
   - **Commit:** 2fa30db
 - [x] **T-005** — Escreve o resultado em JSON
   - **Atende:** spec 4.2; plano DT-004
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `Saida_TemTodosOsCamposDaSpec`; `Saida_StatusEMotivo_ComoNaSpec`;
     `Saida_AcentosLegiveis`
+  - **Nota:** valores saem com 1 a 2 casas (`60.0`, `110.5`), como no exemplo da spec 4.2; a T-017 deve comparar
+    números, não texto.
   - **Commit:** 37483b8
 - [ ] **T-016** — Comando `calcular`, códigos de saída e gravação segura
   - **Atende:** spec seção 4; RN-012; plano DT-005
