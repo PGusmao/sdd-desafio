@@ -92,4 +92,43 @@ public sealed class AplicadorLimites
 
         return decisoes;
     }
+
+    /// <summary>
+    /// RN-011: limite de hospedagem por despesa, igual a <see cref="Politica.LimitePorDiariaHospedagem"/>
+    /// vezes as diárias lidas da descrição (RN-008). Cada hospedagem tem limite próprio, sem dividir com
+    /// outras, e a viagem não o amplia. Itens de outras categorias são ignorados aqui. Devolve uma
+    /// decisão por hospedagem, na ordem recebida; o excedente é cortado e nunca há limite esgotado.
+    /// </summary>
+    public IReadOnlyList<DecisaoLimite> AplicarHospedagem(
+        IReadOnlyList<DespesaNormalizada> sobreviventes,
+        Periodo periodo)
+    {
+        ArgumentNullException.ThrowIfNull(sobreviventes);
+        ArgumentNullException.ThrowIfNull(periodo);
+
+        var decisoes = new List<DecisaoLimite>();
+
+        foreach (var item in sobreviventes)
+        {
+            if (CategoriasPolitica.Reconhecer(item.CategoriaPadronizada) != CategoriaPolitica.Hospedagem)
+            {
+                continue;
+            }
+
+            var porDiaria = _politica.LimitePorDiariaHospedagem;
+            var diarias = CalendarioViagem.ExtrairDiarias(item.Despesa.Descricao, periodo);
+            var limite = porDiaria * diarias;
+            var valor = item.ValorArredondado;
+
+            decisoes.Add(valor <= limite
+                ? new DecisaoLimite(
+                    item.Despesa.Id, Status.Aprovado, Motivo.DentroDoLimite, valor, limite,
+                    ModelosJustificativa.DentroDoLimiteHospedagem(limite, diarias, porDiaria))
+                : new DecisaoLimite(
+                    item.Despesa.Id, Status.Parcial, Motivo.LimiteExcedido, limite, limite,
+                    ModelosJustificativa.LimiteExcedidoHospedagem(limite, diarias, porDiaria, valor - limite)));
+        }
+
+        return decisoes;
+    }
 }
