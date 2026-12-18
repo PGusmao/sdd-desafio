@@ -115,6 +115,7 @@ public static class EscritorResultado
         Motivo.CategoriaNaoReembolsavel => "CATEGORIA_NAO_REEMBOLSAVEL",
         Motivo.ForaDoPeriodo => "FORA_DO_PERIODO",
         Motivo.ValorNaoPositivo => "VALOR_NAO_POSITIVO",
+        Motivo.DiariasInvalidas => "DIARIAS_INVALIDAS",
         _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, null),
     };
 }

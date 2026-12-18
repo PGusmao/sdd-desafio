@@ -9,42 +9,47 @@ namespace Reembolso.Core;
 public static partial class CalendarioViagem
 {
     /// <summary>
-    /// Lê a quantidade de diárias da descrição de uma hospedagem (RN-008): a primeira ocorrência de
-    /// número inteiro em algarismos seguido de <c>diária</c>, <c>noite</c> ou <c>pernoite</c>
-    /// (padrão do plano 4.1). Sem ocorrência, com zero ou com número maior que os dias do período
-    /// (inclusive estouro de <see cref="int"/>), vale 1.
+    /// Lê a quantidade de diárias da descrição de uma hospedagem (RN-008), com o padrão e o algoritmo
+    /// do plano 4.1. Sem nenhuma ocorrência (<c>diária</c>, <c>noite</c>, <c>pernoite</c> ou
+    /// <c>diariamente</c> precedida de número inteiro) vale 1. Havendo ocorrências, só valem as de 1 até
+    /// os dias do período (zero, negativo e acima disso, inclusive estouro de <see cref="int"/>, são
+    /// descartadas) e vale a maior. Havendo ocorrências e nenhuma valendo, devolve <c>null</c>: a
+    /// quantidade é inválida.
     /// </summary>
-    public static int ExtrairDiarias(string descricao, Periodo periodo)
+    public static int? ExtrairDiarias(string descricao, Periodo periodo)
     {
         ArgumentNullException.ThrowIfNull(descricao);
         ArgumentNullException.ThrowIfNull(periodo);
 
         var texto = RemoverAcentos(descricao).ToLowerInvariant();
-        var ocorrencia = PadraoDiarias().Match(texto);
-        if (!ocorrencia.Success)
+        var ocorrencias = PadraoDiarias().Matches(texto);
+        if (ocorrencias.Count == 0)
         {
             return 1;
         }
 
         var diasDoPeriodo = periodo.Fim.DayNumber - periodo.Inicio.DayNumber + 1;
-        if (!int.TryParse(ocorrencia.Groups[1].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var diarias)
-            || diarias == 0
-            || diarias > diasDoPeriodo)
+        int? maior = null;
+        foreach (Match ocorrencia in ocorrencias)
         {
-            return 1;
+            var valor = ValorDaOcorrencia(ocorrencia);
+            if (valor >= 1 && valor <= diasDoPeriodo && (maior is null || valor > maior))
+            {
+                maior = valor;
+            }
         }
 
-        return diarias;
+        return maior;
     }
 
     /// <summary>
-    /// Apura os dias de viagem (RN-009): para cada hospedagem com valor positivo, data dentro do período
-    /// e que não seja cópia (RN-006), as datas de D até D+N inclusive (check-in ao check-out), com N
-    /// vindo de <see cref="ExtrairDiarias"/>. A falta de nota fiscal não impede a comprovação (AMB-009);
-    /// o check-out pode passar de <c>fim</c> do período.
+    /// Apura os dias de viagem (RN-009): para cada hospedagem com valor positivo, data dentro do período,
+    /// quantidade de diárias válida (RN-008) e que não seja cópia (RN-006), as datas de D até D+N
+    /// inclusive (check-in ao check-out), com N vindo de <see cref="ExtrairDiarias"/>. A falta de nota
+    /// fiscal não impede a comprovação (AMB-009); o check-out pode passar de <c>fim</c> do período.
     /// </summary>
     /// <param name="despesas">Despesas normalizadas (RN-001 e RN-002).</param>
-    /// <param name="duplicatasMantidas">Resultado de <see cref="ResolvedorDuplicatas.Resolver"/>: id da cópia → id da mantida.</param>
+    /// <param name="duplicatasMantidas">Cópias de <see cref="ResolvedorDuplicatas.Resolver"/>: id da cópia → id da mantida.</param>
     /// <param name="periodo">Período de apuração.</param>
     public static IReadOnlySet<DateOnly> ApurarDiasDeViagem(
         IReadOnlyList<DespesaNormalizada> despesas,
@@ -68,7 +73,11 @@ public static partial class CalendarioViagem
                 continue;
             }
 
-            var diarias = ExtrairDiarias(item.Despesa.Descricao, periodo);
+            if (ExtrairDiarias(item.Despesa.Descricao, periodo) is not { } diarias)
+            {
+                continue;
+            }
+
             for (var deslocamento = 0; deslocamento <= diarias; deslocamento++)
             {
                 dias.Add(data.AddDays(deslocamento));
@@ -76,6 +85,20 @@ public static partial class CalendarioViagem
         }
 
         return dias;
+    }
+
+    // Passo 2 do algoritmo do plano 4.1: com sinal, negativo mesmo que o número estoure; sem sinal, o
+    // número lido, e int.MaxValue se não couber em int.
+    private static int ValorDaOcorrencia(Match ocorrencia)
+    {
+        if (ocorrencia.Groups["sinal"].Success)
+        {
+            return -1;
+        }
+
+        return int.TryParse(ocorrencia.Groups["numero"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var numero)
+            ? numero
+            : int.MaxValue;
     }
 
     // Etapa 1 do plano 4.1: decompor acentos, descartar marcas combinantes.
@@ -95,7 +118,7 @@ public static partial class CalendarioViagem
     }
 
     [GeneratedRegex(
-        @"(?<![\p{L}\p{N}])(?<![0-9][.,])([0-9]+)\s*(?:diarias?|noites?|pernoites?)(?![\p{L}\p{N}])",
+        @"(?:(?<![\p{L}\p{N}])(?<sinal>-))?(?<![\p{L}\p{N}])(?<![0-9][.,])(?<numero>[0-9]+)\s*(?:diarias?|noites?|pernoites?|diariamente)(?![\p{L}\p{N}])",
         RegexOptions.CultureInvariant)]
     private static partial Regex PadraoDiarias();
 }

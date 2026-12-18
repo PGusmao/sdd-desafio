@@ -171,29 +171,127 @@ public class CasosDeBordaTests
         Assert.Equal("Despesa de R$ 690,00 excede R$ 100,00 e exige nota fiscal, que não foi informada.", hospedagem.Justificativa);
     }
 
-    // RN-008 + RN-011: quantidade absurda de diárias vale 1
+    // RN-008 + RN-009: quantidade absurda de diárias recusa a hospedagem e não comprova viagem
 
     [Fact]
-    public void RN008_RN011_DiariasAbsurdas_PagaUmaDiaria()
+    public void RN008_RN009_DiariasAbsurdas_Recusa()
     {
-        // 1 diária: a viagem cobre 10 e 11/07; 12/07 não
         var resultado = Calcular(
-            Despesa("d-h", "2026-07-10", "hospedagem", 300m, descricao: "99999999 noites"),
-            Despesa("d-a", "2026-07-11", "alimentacao", 90m),
-            Despesa("d-b", "2026-07-12", "alimentacao", 90m));
+            Despesa("d-h", "2026-07-10", "hospedagem", 300m, descricao: "99999999 diarias"),
+            Despesa("d-a", "2026-07-11", "alimentacao", 90m));
 
         var hospedagem = resultado.Itens[0];
-        Assert.Equal(Status.Parcial, hospedagem.Status);
-        Assert.Equal(Motivo.LimiteExcedido, hospedagem.Motivo);
-        Assert.Equal(250m, hospedagem.ValorReembolsavel);
-        Assert.Equal(250m, hospedagem.LimiteAplicado);
+        Assert.Equal(Status.Recusado, hospedagem.Status);
+        Assert.Equal(Motivo.DiariasInvalidas, hospedagem.Motivo);
+        Assert.Equal(0m, hospedagem.ValorReembolsavel);
+        Assert.Null(hospedagem.LimiteAplicado);
+        Assert.False(hospedagem.EmViagem);
+        Assert.Equal("Quantidade de diárias inválida na descrição; hospedagem recusada.", hospedagem.Justificativa);
+
+        // sem viagem comprovada, a alimentação tem o limite de R$ 60,00
+        Assert.False(resultado.Itens[1].EmViagem);
+        Assert.Equal(60m, resultado.Itens[1].ValorReembolsavel);
+        Assert.Equal(60m, resultado.Itens[1].LimiteAplicado);
+    }
+
+    // RN-008 + RN-011: sem quantidade na descrição vale 1 diária
+
+    [Fact]
+    public void RN008_RN011_SemQuantidade_PagaUmaDiaria()
+    {
+        var resultado = Calcular(Despesa("d-h", "2026-07-10", "hospedagem", 300m, descricao: "Hotel"));
+
+        var item = Assert.Single(resultado.Itens);
+        Assert.Equal(Status.Parcial, item.Status);
+        Assert.Equal(Motivo.LimiteExcedido, item.Motivo);
+        Assert.Equal(250m, item.ValorReembolsavel);
+        Assert.Equal(250m, item.LimiteAplicado);
         Assert.Equal(
             "Limite de hospedagem é R$ 250,00 (1 diária × R$ 250,00); excedente de R$ 50,00 cortado.",
-            hospedagem.Justificativa);
+            item.Justificativa);
+    }
 
+    // RN-008 + RN-009: diárias zero ou negativas
+
+    [Theory]
+    [InlineData("0 diarias")]
+    [InlineData("Hotel -2 diarias")]
+    public void RN008_RN009_DiariasZeroOuNegativas_RecusaENaoComprova(string descricao)
+    {
+        var resultado = Calcular(
+            Despesa("d-h", "2026-07-10", "hospedagem", 300m, descricao: descricao),
+            Despesa("d-a", "2026-07-11", "alimentacao", 90m));
+
+        var hospedagem = resultado.Itens[0];
+        Assert.Equal(Status.Recusado, hospedagem.Status);
+        Assert.Equal(Motivo.DiariasInvalidas, hospedagem.Motivo);
+        Assert.Equal(0m, hospedagem.ValorReembolsavel);
+        Assert.Null(hospedagem.LimiteAplicado);
+        Assert.False(hospedagem.EmViagem);
+        Assert.False(resultado.Itens[1].EmViagem);
+    }
+
+    // RN-007 + RN-008: a nota vem antes das diárias
+
+    [Fact]
+    public void RN007_RN008_SemNotaEDiariasZero_RecusaPorNota()
+    {
+        var resultado = Calcular(Despesa("d-h", "2026-07-10", "hospedagem", 300m, nota: false, descricao: "0 diarias"));
+
+        var item = Assert.Single(resultado.Itens);
+        Assert.Equal(Status.Recusado, item.Status);
+        Assert.Equal(Motivo.SemNotaFiscal, item.Motivo);
+        Assert.Equal("Despesa de R$ 300,00 excede R$ 100,00 e exige nota fiscal, que não foi informada.", item.Justificativa);
+        // quantidade inválida não comprova viagem, nem sem nota
+        Assert.False(item.EmViagem);
+    }
+
+    // RN-008: zero ou absurdo ao lado de uma quantidade válida
+
+    [Fact]
+    public void RN008_ZeroAoLadoDeValida_Paga()
+    {
+        var resultado = Calcular(
+            Despesa("d-h", "2026-07-10", "hospedagem", 400m, descricao: "0 diarias e 2 pernoites"),
+            Despesa("d-a", "2026-07-12", "alimentacao", 90m));
+
+        var hospedagem = resultado.Itens[0];
+        Assert.Equal(Status.Aprovado, hospedagem.Status);
+        Assert.Equal(400m, hospedagem.ValorReembolsavel);
+        Assert.Equal(500m, hospedagem.LimiteAplicado);
+        Assert.True(hospedagem.EmViagem);
+        // 12/07 é o check-out das 2 diárias: dia de viagem, limite ampliado
         Assert.True(resultado.Itens[1].EmViagem);
-        Assert.False(resultado.Itens[2].EmViagem);
-        Assert.Equal(60m, resultado.Itens[2].ValorReembolsavel);
+        Assert.Equal(90m, resultado.Itens[1].LimiteAplicado);
+    }
+
+    [Fact]
+    public void RN008_AbsurdoAoLadoDeValida_Paga()
+    {
+        var resultado = Calcular(
+            Despesa("d-h", "2026-07-10", "hospedagem", 400m, descricao: "99999999 diarias e 2 pernoites"));
+
+        var item = Assert.Single(resultado.Itens);
+        Assert.Equal(Status.Aprovado, item.Status);
+        Assert.Equal(400m, item.ValorReembolsavel);
+        Assert.Equal(500m, item.LimiteAplicado);
+    }
+
+    // RN-008 + RN-011: várias quantidades na descrição, vale a maior
+
+    [Fact]
+    public void RN008_VariasQuantidades_ValeAMaior()
+    {
+        var resultado = Calcular(
+            Despesa("d-h", "2026-07-10", "hospedagem", 700m, descricao: "2 pernoites e 3 diarias"));
+
+        var item = Assert.Single(resultado.Itens);
+        Assert.Equal(Status.Aprovado, item.Status);
+        Assert.Equal(700m, item.ValorReembolsavel);
+        Assert.Equal(750m, item.LimiteAplicado);
+        Assert.Equal(
+            "Limite de hospedagem é R$ 750,00 (3 diárias × R$ 250,00); valor dentro do limite.",
+            item.Justificativa);
     }
 
     // RN-012: lista vazia
@@ -423,24 +521,54 @@ public class CasosDeBordaTests
         Assert.Equal(60m, resultado.Itens[3].LimiteAplicado);
     }
 
+    // RN-006 + RN-007 + RN-008: a mantida da hospedagem é a de diárias válidas, com a nota da outra
+
+    [Fact]
+    public void RN006_RN007_CopiaComNotaEDiariasInvalidas_MesclaNaValida()
+    {
+        // d-a tem a nota e "0 diarias"; d-b não tem nota e declara "2 pernoites": são o mesmo lançamento
+        var resultado = Calcular(
+            Despesa("d-a", "2026-07-10", "hospedagem", 400m, nota: true, fornecedor: "Hotel Sol", descricao: "0 diarias"),
+            Despesa("d-b", "2026-07-10", "hospedagem", 400m, nota: false, fornecedor: "Hotel Sol", descricao: "2 pernoites"),
+            Despesa("d-c", "2026-07-12", "alimentacao", 90m));
+
+        var copia = resultado.Itens[0];
+        Assert.Equal(Status.Recusado, copia.Status);
+        Assert.Equal(Motivo.Duplicata, copia.Motivo);
+        Assert.Equal("Duplicata de d-b: mesma data, categoria, fornecedor e valor.", copia.Justificativa);
+
+        var mantida = resultado.Itens[1];
+        Assert.Equal(Status.Aprovado, mantida.Status);
+        Assert.Equal(400m, mantida.ValorReembolsavel);
+        Assert.Equal(500m, mantida.LimiteAplicado);
+        Assert.True(mantida.EmViagem);
+
+        // a viagem cobre 10 a 12/07 com as diárias da mantida
+        Assert.True(resultado.Itens[2].EmViagem);
+        Assert.Equal(90m, resultado.Itens[2].LimiteAplicado);
+        Assert.Equal(new Resumo(890m, 490m, 400m), resultado.Resumo);
+    }
+
     // RN-008: escritas variadas da quantidade de diárias
 
     [Fact]
-    public void RN008_EscritasVariadasDeDiarias_2_3_1_1()
+    public void RN008_EscritasVariadasDeDiarias_2_3_1_2_4()
     {
         // datas e valores distintos: nenhuma é duplicata; o limite_aplicado revela a quantidade lida
         var resultado = Calcular(
             Despesa("d-1", "2026-07-01", "hospedagem", 100m, descricao: "2diarias"),
             Despesa("d-2", "2026-07-10", "hospedagem", 110m, descricao: "3 pernoites"),
             Despesa("d-3", "2026-07-15", "hospedagem", 120m, descricao: "1,5 diarias"),
-            Despesa("d-4", "2026-07-20", "hospedagem", 130m, descricao: "2 diariamente"));
+            Despesa("d-4", "2026-07-20", "hospedagem", 130m, descricao: "2 diariamente"),
+            Despesa("d-5", "2026-07-25", "hospedagem", 140m, descricao: "4 noites"));
 
-        Assert.Equal([500m, 750m, 250m, 250m], resultado.Itens.Select(item => item.LimiteAplicado));
+        Assert.Equal([500m, 750m, 250m, 500m, 1000m], resultado.Itens.Select(item => item.LimiteAplicado));
         Assert.All(resultado.Itens, item => Assert.Equal(Status.Aprovado, item.Status));
         Assert.Equal("Limite de hospedagem é R$ 500,00 (2 diárias × R$ 250,00); valor dentro do limite.", resultado.Itens[0].Justificativa);
         Assert.Equal("Limite de hospedagem é R$ 750,00 (3 diárias × R$ 250,00); valor dentro do limite.", resultado.Itens[1].Justificativa);
         Assert.Equal("Limite de hospedagem é R$ 250,00 (1 diária × R$ 250,00); valor dentro do limite.", resultado.Itens[2].Justificativa);
-        Assert.Equal("Limite de hospedagem é R$ 250,00 (1 diária × R$ 250,00); valor dentro do limite.", resultado.Itens[3].Justificativa);
+        Assert.Equal("Limite de hospedagem é R$ 500,00 (2 diárias × R$ 250,00); valor dentro do limite.", resultado.Itens[3].Justificativa);
+        Assert.Equal("Limite de hospedagem é R$ 1.000,00 (4 diárias × R$ 250,00); valor dentro do limite.", resultado.Itens[4].Justificativa);
     }
 
     // RN-012: texto vazio no fornecedor não impede o processamento

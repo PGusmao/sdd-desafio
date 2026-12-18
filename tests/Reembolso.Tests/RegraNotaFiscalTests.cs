@@ -121,6 +121,31 @@ public class RegraNotaFiscalTests
             acimaDoNovoPiso.Justificativa);
     }
 
+    [Fact]
+    public void RN007_HospedagemDuplicada_NotaDeQualquerCopia()
+    {
+        // RN-006/RN-007: a mantida sem nota própria vale como tendo a nota de uma cópia; sem a
+        // herança, R$ 400,00 sem nota seria recusada.
+        var mantida = Normalizar("d-b", "hospedagem", 400m, temNota: false, 1);
+        var semHeranca = Contexto(Politica.V3);
+        var comHeranca = semHeranca with { NotasHerdadas = new HashSet<string> { "d-b" } };
+
+        Assert.NotNull(new RegraNotaFiscal().Avaliar(mantida, semHeranca));
+        Assert.Null(new RegraNotaFiscal().Avaliar(mantida, comHeranca));
+    }
+
+    [Fact]
+    public void RN007_NotaHerdada_SoValeParaAMantidaDoGrupo()
+    {
+        var outra = Normalizar("d-c", "hospedagem", 400m, temNota: false, 2);
+        var contexto = Contexto(Politica.V3) with { NotasHerdadas = new HashSet<string> { "d-b" } };
+
+        var eliminacao = new RegraNotaFiscal().Avaliar(outra, contexto);
+
+        Assert.NotNull(eliminacao);
+        Assert.Equal(Motivo.SemNotaFiscal, eliminacao.Motivo);
+    }
+
     private static Eliminacao? Avaliar(
         string id, string categoria, decimal valor, bool temNota, Politica? politica = null) =>
         new RegraNotaFiscal().Avaliar(
@@ -138,5 +163,6 @@ public class RegraNotaFiscalTests
         new(
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
             politica,
-            new Dictionary<string, string>());
+            new Dictionary<string, string>(),
+            new HashSet<string>());
 }

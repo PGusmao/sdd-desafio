@@ -72,14 +72,22 @@ public class AplicadorLimitesHospedagemTests
     }
 
     [Fact]
-    public void RN011_LimitePorDiaria_DiariasAcimaDoPeriodoValemUma()
+    public void RN011_LimitePorDiaria_UsaAMaiorQuantidadeValida()
     {
-        var d = Assert.Single(Aplicar([Hospedagem("d-4", 300.00m, "99999999 noites")]));
+        var d = Assert.Single(Aplicar([Hospedagem("d-4", 700.00m, "99999999 noites, 3 diarias e 2 pernoites")]));
 
-        Assert.Equal(Status.Parcial, d.Status);
-        Assert.Equal(Motivo.LimiteExcedido, d.Motivo);
-        Assert.Equal(250.00m, d.ValorReembolsavel);
-        Assert.Equal(250.00m, d.LimiteAplicado);
+        Assert.Equal(Status.Aprovado, d.Status);
+        Assert.Equal(700.00m, d.ValorReembolsavel);
+        Assert.Equal(750.00m, d.LimiteAplicado);
+    }
+
+    [Fact]
+    public void RN011_DiariasInvalidas_NaoChegamAoLimite()
+    {
+        // A RegraDiariasValidas recusa antes; se uma chegar aqui, é erro de quem chamou, não um valor a inventar.
+        var chamada = () => Aplicar([Hospedagem("d-4", 300.00m, "99999999 noites")]);
+
+        Assert.Throws<InvalidOperationException>(chamada);
     }
 
     [Fact]

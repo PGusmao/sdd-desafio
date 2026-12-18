@@ -116,7 +116,10 @@ public sealed class AplicadorLimites
             }
 
             var porDiaria = _politica.LimitePorDiariaHospedagem;
-            var diarias = CalendarioViagem.ExtrairDiarias(item.Despesa.Descricao, periodo);
+            // Quem chega aqui passou pela RegraDiariasValidas: a quantidade nunca é inválida.
+            var diarias = CalendarioViagem.ExtrairDiarias(item.Despesa.Descricao, periodo)
+                ?? throw new InvalidOperationException(
+                    $"A hospedagem '{item.Despesa.Id}' chegou ao limite com quantidade de diárias inválida.");
             var limite = porDiaria * diarias;
             var valor = item.ValorArredondado;
 

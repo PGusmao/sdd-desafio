@@ -20,7 +20,7 @@ public class CalendarioViagemDiasTests
         Normalizador.Normalizar(new Despesa(id, data, categoria, descricao, fornecedor, valor, nota), posicao);
 
     private static IReadOnlySet<DateOnly> Apurar(params DespesaNormalizada[] despesas) =>
-        CalendarioViagem.ApurarDiasDeViagem(despesas, ResolvedorDuplicatas.Resolver(despesas), Julho);
+        CalendarioViagem.ApurarDiasDeViagem(despesas, ResolvedorDuplicatas.Resolver(despesas, Julho).Copias, Julho);
 
     private static DateOnly Dia(int dia, int mes = 7, int ano = 2026) => new(ano, mes, dia);
 
@@ -65,8 +65,48 @@ public class CalendarioViagemDiasTests
             Item("h-2", 1, Dia(10), "Hotel Rio - 5 noites"),
         };
 
-        var copias = ResolvedorDuplicatas.Resolver(despesas);
+        var copias = ResolvedorDuplicatas.Resolver(despesas, Julho).Copias;
         Assert.Equal("h-1", copias["h-2"]);
+
+        var dias = CalendarioViagem.ApurarDiasDeViagem(despesas, copias, Julho);
+
+        Assert.Equal(new HashSet<DateOnly> { Dia(10), Dia(11), Dia(12) }, dias);
+        Assert.DoesNotContain(Dia(13), dias);
+    }
+
+    [Theory]
+    [InlineData("0 diarias")]
+    [InlineData("Hotel -2 diarias")]
+    [InlineData("99999999 diarias")]
+    [InlineData("0 diarias e 99999999 pernoites")]
+    public void RN009_DiariasInvalidas_NaoComprovaViagem(string descricao)
+    {
+        var dias = Apurar(Item("h-1", 0, Dia(10), descricao));
+
+        Assert.Empty(dias);
+    }
+
+    [Fact]
+    public void RN009_ZeroAoLadoDeQuantidadeValida_ComprovaComAValida()
+    {
+        var dias = Apurar(Item("h-1", 0, Dia(10), "0 diarias e 2 pernoites"));
+
+        Assert.Equal(new HashSet<DateOnly> { Dia(10), Dia(11), Dia(12) }, dias);
+    }
+
+    [Fact]
+    public void RN009_HospedagemDuplicada_ViagemComAsDiariasDaMantida()
+    {
+        // h-1 tem nota, mas "0 diarias"; h-2 não tem nota e declara "2 pernoites": h-2 é a mantida
+        // (RN-006) e a viagem cobre as 2 diárias dela, de 10 a 12/07.
+        var despesas = new[]
+        {
+            Item("h-1", 0, Dia(10), "0 diarias", nota: true),
+            Item("h-2", 1, Dia(10), "2 pernoites", nota: false),
+        };
+
+        var copias = ResolvedorDuplicatas.Resolver(despesas, Julho).Copias;
+        Assert.Equal("h-2", copias["h-1"]);
 
         var dias = CalendarioViagem.ApurarDiasDeViagem(despesas, copias, Julho);
 

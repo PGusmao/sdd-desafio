@@ -131,6 +131,7 @@ public class EscritorResultadoTests
     [InlineData(Status.Recusado, Motivo.CategoriaNaoReembolsavel, "recusado", "CATEGORIA_NAO_REEMBOLSAVEL")]
     [InlineData(Status.Recusado, Motivo.ForaDoPeriodo, "recusado", "FORA_DO_PERIODO")]
     [InlineData(Status.Ignorado, Motivo.ValorNaoPositivo, "ignorado", "VALOR_NAO_POSITIVO")]
+    [InlineData(Status.Recusado, Motivo.DiariasInvalidas, "recusado", "DIARIAS_INVALIDAS")]
     public void Saida_StatusEMotivo_ComoNaSpec(Status status, Motivo motivo, string statusEsperado, string motivoEsperado)
     {
         var resultado = new Resultado(

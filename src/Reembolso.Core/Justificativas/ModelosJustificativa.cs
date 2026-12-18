@@ -45,6 +45,9 @@ public static class ModelosJustificativa
     public static string SemNotaFiscal(decimal valor, decimal pisoNotaFiscal) =>
         $"Despesa de {Formato.Dinheiro(valor)} excede {Formato.Dinheiro(pisoNotaFiscal)} e exige nota fiscal, que não foi informada.";
 
+    public static string DiariasInvalidas() =>
+        "Quantidade de diárias inválida na descrição; hospedagem recusada.";
+
     public static string Duplicata(string idMantida) =>
         $"Duplicata de {idMantida}: mesma data, categoria, fornecedor e valor.";
 

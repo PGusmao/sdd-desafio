@@ -136,4 +136,44 @@ public class MotorTests
         Assert.Empty(resultado.Itens);
         Assert.Equal(new Resumo(0m, 0m, 0m), resultado.Resumo);
     }
+
+    // RN-008 na ordem da seção 8: a regra de diárias vem depois da nota e antes do limite
+
+    [Fact]
+    public void Motor_DiariasInvalidas_VemDepoisDaNotaEAntesDoLimite()
+    {
+        var resultado = Calcular(
+            // sem nota e acima do piso: a nota vem antes e define o motivo
+            Despesa("a", "2026-07-10", "hospedagem", 300m, nota: false, fornecedor: "Hotel A", descricao: "0 diarias"),
+            // com nota: chega à regra de diárias, que recusa
+            Despesa("b", "2026-07-12", "hospedagem", 300m, nota: true, fornecedor: "Hotel B", descricao: "0 diarias"));
+
+        var a = resultado.Itens[0];
+        Assert.Equal(Status.Recusado, a.Status);
+        Assert.Equal(Motivo.SemNotaFiscal, a.Motivo);
+        Assert.Equal("Despesa de R$ 300,00 excede R$ 100,00 e exige nota fiscal, que não foi informada.", a.Justificativa);
+
+        var b = resultado.Itens[1];
+        Assert.Equal(Status.Recusado, b.Status);
+        Assert.Equal(Motivo.DiariasInvalidas, b.Motivo);
+        Assert.Equal(0m, b.ValorReembolsavel);
+        Assert.Equal("Quantidade de diárias inválida na descrição; hospedagem recusada.", b.Justificativa);
+        Assert.Null(b.LimiteAplicado);
+    }
+
+    [Fact]
+    public void Motor_DiariasInvalidas_RecusaSoAquelaDespesaEAsOutrasSeguem()
+    {
+        var resultado = Calcular(
+            Despesa("h", "2026-07-10", "hospedagem", 300m, descricao: "99999999 diarias"),
+            Despesa("a", "2026-07-11", "alimentacao", 90m));
+
+        Assert.Equal(Motivo.DiariasInvalidas, resultado.Itens[0].Motivo);
+        Assert.False(resultado.Itens[0].EmViagem);
+
+        // sem viagem comprovada, o limite de alimentação é o de R$ 60,00
+        Assert.Equal(Status.Parcial, resultado.Itens[1].Status);
+        Assert.Equal(60m, resultado.Itens[1].ValorReembolsavel);
+        Assert.Equal(new Resumo(390m, 60m, 330m), resultado.Resumo);
+    }
 }

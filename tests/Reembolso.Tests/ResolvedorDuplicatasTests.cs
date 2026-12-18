@@ -6,6 +6,7 @@ namespace Reembolso.Tests;
 public class ResolvedorDuplicatasTests
 {
     private static readonly DateOnly Dia = new(2025, 3, 10);
+    private static readonly Periodo Marco = new("2025-03", new DateOnly(2025, 3, 1), new DateOnly(2025, 3, 31));
 
     private static DespesaNormalizada Item(
         string id,
@@ -21,7 +22,7 @@ public class ResolvedorDuplicatasTests
             posicao);
 
     private static IReadOnlyDictionary<string, string> Resolver(params DespesaNormalizada[] despesas) =>
-        ResolvedorDuplicatas.Resolver(despesas);
+        ResolvedorDuplicatas.Resolver(despesas, Marco).Copias;
 
     [Fact]
     public void RN006_Copia_RecusadaCitandoAMantida()
@@ -183,5 +184,98 @@ public class ResolvedorDuplicatasTests
         Assert.Equal(
             new Dictionary<string, string> { ["c"] = "a", ["b"] = "d" },
             copias);
+    }
+
+    // RN-006 na hospedagem (AMB-024): a escolha da mantida olha as diárias e a mantida herda a nota
+
+    private static DespesaNormalizada Hospedagem(string id, int posicao, string descricao, bool nota) =>
+        Item(id, posicao, categoria: "hospedagem", fornecedor: "Hotel Sol", valor: 400m, nota: nota, descricao: descricao);
+
+    private static ResolucaoDuplicatas Resolucao(params DespesaNormalizada[] despesas) =>
+        ResolvedorDuplicatas.Resolver(despesas, Marco);
+
+    [Fact]
+    public void RN006_Hospedagem_MantidaTemDiariasValidas_ERecebeANota()
+    {
+        // Aceite da RN-006: d-a com nota e "0 diarias"; d-b sem nota e "2 pernoites".
+        var resolucao = Resolucao(
+            Hospedagem("d-a", 0, "0 diarias", nota: true),
+            Hospedagem("d-b", 1, "2 pernoites", nota: false));
+
+        Assert.Equal(new Dictionary<string, string> { ["d-a"] = "d-b" }, resolucao.Copias);
+        Assert.Equal(new HashSet<string> { "d-b" }, resolucao.MantidasComNotaHerdada);
+    }
+
+    [Fact]
+    public void RN006_Hospedagem_ComNotaEDiariasValidas_Mantem()
+    {
+        // A primeira com diárias válidas e nota vence, ainda que uma anterior sem nota seja válida.
+        var resolucao = Resolucao(
+            Hospedagem("d-a", 0, "2 diarias", nota: false),
+            Hospedagem("d-b", 1, "3 noites", nota: true),
+            Hospedagem("d-c", 2, "2 diarias", nota: true));
+
+        Assert.Equal(new Dictionary<string, string> { ["d-a"] = "d-b", ["d-c"] = "d-b" }, resolucao.Copias);
+        Assert.Empty(resolucao.MantidasComNotaHerdada);
+    }
+
+    [Fact]
+    public void RN006_Hospedagem_SemNotaEmNenhuma_MantemAPrimeiraComDiariasValidas()
+    {
+        var resolucao = Resolucao(
+            Hospedagem("d-a", 0, "0 diarias", nota: false),
+            Hospedagem("d-b", 1, "2 diarias", nota: false),
+            Hospedagem("d-c", 2, "3 diarias", nota: false));
+
+        Assert.Equal(new Dictionary<string, string> { ["d-a"] = "d-b", ["d-c"] = "d-b" }, resolucao.Copias);
+        Assert.Empty(resolucao.MantidasComNotaHerdada);
+    }
+
+    [Fact]
+    public void RN006_Hospedagem_NenhumaValida_VigoraARegraGeral()
+    {
+        // Nenhuma cópia tem diárias válidas: mantém-se a primeira com nota (a mantida será recusada
+        // depois por DIARIAS_INVALIDAS) e nada é herdado, pois ela mesma tem nota.
+        var resolucao = Resolucao(
+            Hospedagem("d-a", 0, "0 diarias", nota: false),
+            Hospedagem("d-b", 1, "Hotel -2 diarias", nota: true));
+
+        Assert.Equal(new Dictionary<string, string> { ["d-a"] = "d-b" }, resolucao.Copias);
+        Assert.Empty(resolucao.MantidasComNotaHerdada);
+    }
+
+    [Fact]
+    public void RN006_Hospedagem_NenhumaValidaESemNota_MantemAPrimeira()
+    {
+        var resolucao = Resolucao(
+            Hospedagem("d-a", 0, "0 diarias", nota: false),
+            Hospedagem("d-b", 1, "99999999 diarias", nota: false));
+
+        Assert.Equal(new Dictionary<string, string> { ["d-b"] = "d-a" }, resolucao.Copias);
+        Assert.Empty(resolucao.MantidasComNotaHerdada);
+    }
+
+    [Fact]
+    public void RN006_Hospedagem_CopiasDeDiariasDiferentes_NaoSaoMescladasSeOValorDifere()
+    {
+        // AMB-024: só se mescla o que a RN-006 chama de cópia (mesma data, categoria, fornecedor e valor).
+        var resolucao = Resolucao(
+            Hospedagem("d-a", 0, "0 diarias", nota: true),
+            Item("d-b", 1, categoria: "hospedagem", fornecedor: "Hotel Sol", valor: 410m, nota: false, descricao: "2 pernoites"));
+
+        Assert.Empty(resolucao.Copias);
+        Assert.Empty(resolucao.MantidasComNotaHerdada);
+    }
+
+    [Fact]
+    public void RN006_NaoHospedagem_NaoOlhaADescricaoNemHerdaNota()
+    {
+        // Fora da hospedagem a regra é a de sempre: a primeira com nota, e ela já tem nota.
+        var resolucao = Resolucao(
+            Item("a", 0, descricao: "0 diarias", nota: false),
+            Item("b", 1, descricao: "2 pernoites", nota: true));
+
+        Assert.Equal(new Dictionary<string, string> { ["a"] = "b" }, resolucao.Copias);
+        Assert.Empty(resolucao.MantidasComNotaHerdada);
     }
 }

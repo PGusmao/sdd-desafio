@@ -2,18 +2,30 @@ using Reembolso.Core.Dominio;
 
 namespace Reembolso.Core;
 
+/// <summary>
+/// Resultado de <see cref="ResolvedorDuplicatas.Resolver"/>. <see cref="Copias"/> liga o <c>id</c> de
+/// cada cópia ao <c>id</c> da mantida (a mantida não é chave). <see cref="MantidasComNotaHerdada"/> reúne
+/// os <c>id</c> das mantidas que não têm nota fiscal própria, mas cujo grupo tem (RN-006, RN-007).
+/// </summary>
+public sealed record ResolucaoDuplicatas(
+    IReadOnlyDictionary<string, string> Copias,
+    IReadOnlySet<string> MantidasComNotaHerdada);
+
 /// <summary>RN-006: agrupa as duplicatas e indica, para cada cópia, a despesa mantida.</summary>
 public static class ResolvedorDuplicatas
 {
     /// <summary>
-    /// Devolve um dicionário do <c>id</c> de cada cópia para o <c>id</c> da despesa mantida; a mantida
-    /// não aparece como chave. Duplicatas têm mesma data, categoria padronizada, fornecedor padronizado
-    /// e valor arredondado (a descrição não entra). Mantém-se a primeira, na ordem da entrada, com nota
-    /// fiscal ou, se nenhuma tiver, a primeira (AMB-012).
+    /// Duplicatas têm mesma data, categoria padronizada, fornecedor padronizado e valor arredondado (a
+    /// descrição não entra). Mantém-se a primeira, na ordem da entrada, com nota fiscal ou, se nenhuma
+    /// tiver, a primeira (AMB-012). Na hospedagem a escolha olha antes as diárias (RN-008): a primeira
+    /// cópia com quantidade válida e nota, senão a primeira com quantidade válida; se nenhuma tiver
+    /// quantidade válida, vale a regra geral (AMB-024). A mantida que não tem nota, mas cujo grupo tem,
+    /// herda a nota (RN-007).
     /// </summary>
-    public static IReadOnlyDictionary<string, string> Resolver(IReadOnlyList<DespesaNormalizada> despesas)
+    public static ResolucaoDuplicatas Resolver(IReadOnlyList<DespesaNormalizada> despesas, Periodo periodo)
     {
         ArgumentNullException.ThrowIfNull(despesas);
+        ArgumentNullException.ThrowIfNull(periodo);
 
         var grupos = new Dictionary<(DateOnly, string, string, decimal), List<DespesaNormalizada>>();
         foreach (var despesa in despesas.OrderBy(d => d.Posicao))
@@ -34,15 +46,38 @@ public static class ResolvedorDuplicatas
         }
 
         var copias = new Dictionary<string, string>();
+        var herdaramNota = new HashSet<string>();
         foreach (var grupo in grupos.Values.Where(g => g.Count > 1))
         {
-            var mantida = grupo.FirstOrDefault(d => d.Despesa.TemNotaFiscal) ?? grupo[0];
+            var mantida = EscolherMantida(grupo, periodo);
             foreach (var copia in grupo.Where(d => !ReferenceEquals(d, mantida)))
             {
                 copias[copia.Despesa.Id] = mantida.Despesa.Id;
             }
+
+            if (!mantida.Despesa.TemNotaFiscal && grupo.Any(d => d.Despesa.TemNotaFiscal))
+            {
+                herdaramNota.Add(mantida.Despesa.Id);
+            }
         }
 
-        return copias;
+        return new ResolucaoDuplicatas(copias, herdaramNota);
+    }
+
+    private static DespesaNormalizada EscolherMantida(List<DespesaNormalizada> grupo, Periodo periodo)
+    {
+        var candidatas = grupo;
+        if (CategoriasPolitica.Reconhecer(grupo[0].CategoriaPadronizada) == CategoriaPolitica.Hospedagem)
+        {
+            var comDiariasValidas = grupo
+                .Where(d => CalendarioViagem.ExtrairDiarias(d.Despesa.Descricao, periodo) is not null)
+                .ToList();
+            if (comDiariasValidas.Count > 0)
+            {
+                candidatas = comDiariasValidas;
+            }
+        }
+
+        return candidatas.FirstOrDefault(d => d.Despesa.TemNotaFiscal) ?? candidatas[0];
     }
 }

@@ -53,6 +53,9 @@ public class ModelosJustificativaTests
         yield return Linha("SEM_NOTA_FISCAL",
             ModelosJustificativa.SemNotaFiscal(100.01m, 100m),
             "Despesa de R$ 100,01 excede R$ 100,00 e exige nota fiscal, que não foi informada.");
+        yield return Linha("DIARIAS_INVALIDAS",
+            ModelosJustificativa.DiariasInvalidas(),
+            "Quantidade de diárias inválida na descrição; hospedagem recusada.");
         yield return Linha("DUPLICATA",
             ModelosJustificativa.Duplicata("d-006"),
             "Duplicata de d-006: mesma data, categoria, fornecedor e valor.");

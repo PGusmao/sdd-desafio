@@ -5,7 +5,7 @@ namespace Reembolso.Core;
 
 /// <summary>
 /// Orquestra as regras na ordem da spec, seção 8: padroniza (RN-001, RN-002), descarta cópias (RN-006),
-/// apura os dias de viagem (RN-008, RN-009), aplica as regras eliminatórias em sequência (RN-003 a RN-007)
+/// apura os dias de viagem (RN-008, RN-009), aplica as regras eliminatórias em sequência (RN-003 a RN-008)
 /// e, por último, os limites (RN-010, RN-011) sobre quem sobreviveu, na ordem da entrada.
 /// </summary>
 public sealed class Motor
@@ -21,6 +21,7 @@ public sealed class Motor
         new RegraCategoriaDaPolitica(),
         new RegraDuplicata(),
         new RegraNotaFiscal(),
+        new RegraDiariasValidas(),
     ];
 
     public Motor(Politica politica)
@@ -37,9 +38,9 @@ public sealed class Motor
 
         var periodo = solicitacao.Periodo;
         var normalizadas = Normalizador.Normalizar(solicitacao.Despesas);
-        var duplicatas = ResolvedorDuplicatas.Resolver(normalizadas);
-        var diasDeViagem = CalendarioViagem.ApurarDiasDeViagem(normalizadas, duplicatas, periodo);
-        var contexto = new ContextoAvaliacao(periodo, _politica, duplicatas);
+        var duplicatas = ResolvedorDuplicatas.Resolver(normalizadas, periodo);
+        var diasDeViagem = CalendarioViagem.ApurarDiasDeViagem(normalizadas, duplicatas.Copias, periodo);
+        var contexto = new ContextoAvaliacao(periodo, _politica, duplicatas.Copias, duplicatas.MantidasComNotaHerdada);
 
         var eliminadas = new Dictionary<int, Eliminacao>();
         var sobreviventes = new List<DespesaNormalizada>();

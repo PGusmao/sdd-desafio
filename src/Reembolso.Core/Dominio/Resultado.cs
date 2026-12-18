@@ -18,6 +18,7 @@ public enum Motivo
     CategoriaNaoReembolsavel,
     ForaDoPeriodo,
     ValorNaoPositivo,
+    DiariasInvalidas,
 }
 
 /// <summary>Resultado de uma despesa (spec 4.2). <see cref="LimiteAplicado"/> é nulo se o item não chegou à fase de limite.</summary>
