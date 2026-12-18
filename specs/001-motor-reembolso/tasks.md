@@ -171,15 +171,13 @@ T-001 → T-002 ─┬─ T-003
 
 ## Fase 4 — Entrada, saída e CLI
 
-- [ ] **T-004** — Lê e valida a solicitação
+- [x] **T-004** — Lê e valida a solicitação
   - **Atende:** RN-012, spec 4.1
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN012_CampoAusente_CitaOCampo`; `RN012_TipoOuDataInvalidos_Rejeita`;
     `RN012_InicioDepoisDoFim_Rejeita`; `RN012_IdVazio_Rejeita`; `RN012_IdRepetido_Rejeita`;
     `RN012_FornecedorVazio_Aceita`; `RN012_ListaVazia_Aceita`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 2fa30db
 - [ ] **T-005** — Escreve o resultado em JSON
   - **Atende:** spec 4.2; plano DT-004
   - **Depende de:** T-002 · **paralela**
