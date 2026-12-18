@@ -95,13 +95,11 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `RN004_DatasLimite_Aceitas`; `RN004_ForaDoPeriodo_Recusada`;
     `RN004_Hospedagem_ValeACheckIn` (check-in em 30/07 passa; antes de `inicio` recusa)
   - **Commit:** 561c00e
-- [ ] **T-008** — Recusa categoria fora da política
+- [x] **T-008** — Recusa categoria fora da política
   - **Atende:** RN-005
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN005_Coworking_Recusado`; `RN005_CategoriasDaPolitica_Passam`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 4867656
 - [ ] **T-009** — Exige nota fiscal acima de R$ 100,00
   - **Atende:** RN-007, AMB-004, AMB-005
   - **Depende de:** T-002 · **paralela**
