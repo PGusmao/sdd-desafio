@@ -116,16 +116,14 @@ T-001 → T-002 ─┬─ T-003
   - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
-- [ ] **T-011** — Extrai a quantidade de diárias da descrição
+- [x] **T-011** — Extrai a quantidade de diárias da descrição
   - **Atende:** RN-008, AMB-010, AMB-019, AMB-022; plano 4.1 e DT-006
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN008_LeDiariasNoitesEPernoites`; `RN008_EspacoOpcional`;
     `RN008_PrimeiraOcorrenciaValida`; `RN008_SemPadraoOuZero_Vale1`;
     `RN008_DecimalNumeroColadoOuPalavraMaior_Vale1`; `RN008_AcimaDosDiasDoPeriodo_Vale1`;
     todos os exemplos da tabela da RN-008 como `[Theory]`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** a558b06
 - [ ] **T-012** — Apura os dias de viagem
   - **Atende:** RN-009, AMB-006, AMB-007, AMB-009, AMB-018
   - **Depende de:** T-010, T-011 · **paralela com T-014**
