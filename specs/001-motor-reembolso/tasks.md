@@ -73,14 +73,14 @@ T-001 → T-002 ─┬─ T-003
 
 ## Fase 2 — Regras de negócio
 
-- [ ] **T-003** — Arredonda valores e padroniza categorias
+- [x] **T-003** — Arredonda valores e padroniza categorias
   - **Atende:** RN-001, RN-002, AMB-014, AMB-016, AMB-020; plano 4.1 e DT-006
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN001_Arredonda_MetadeParaCima` (33,333 → 33,33; 33,335 → 33,34);
     `RN002_Categoria_IgnoraCaixaAcentoEspaco`; `RN002_Separadores_ViramUnderscore` (um caso por
     exemplo da RN-002); `RN002_SemSeparador_NaoEDaPolitica`; `RN002_SoSimbolos_FicaVazia`;
     `RN002_ChaveDoFornecedor_PadronizaSemAlterarOTexto`
-  - **Commit:**
+  - **Commit:** 5e79aba
 
 - [ ] **T-006** — Ignora valor zero ou negativo
   - **Atende:** RN-003, AMB-015
