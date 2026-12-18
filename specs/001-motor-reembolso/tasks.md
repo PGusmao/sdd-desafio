@@ -136,15 +136,13 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `RN010_ValorNoLimite_Aprovado`; `RN010_VariosNoDia_ConsomeNaOrdem`;
     `RN010_LimiteEsgotado_Recusa`; `RN010_EmViagem_Amplia50`; `RN010_Sabado_MesmoLimite`
   - **Commit:** 6bea380
-- [ ] **T-014** — Aplica o limite de hospedagem por diária
+- [x] **T-014** — Aplica o limite de hospedagem por diária
   - **Atende:** RN-011, AMB-003, AMB-008, AMB-010, AMB-021
   - **Depende de:** T-011, T-013 · **paralela com T-012**
   - **Aceite:** `RN011_LimitePorDiaria`; `RN011_ViagemNaoAmplia`;
     `RN011_HospedagensNaoDividemLimite`; `RN011_LimiteAplicado_E250VezesDiarias`;
     `RN011_CheckInNoFimDoPeriodo_PagaDiariasInteiras`
-  - **Status:** em andamento (onda 2, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 96a92ec
 ## Fase 3 — Integração e casos de borda
 
 - [ ] **T-015** — Motor: orquestra as regras na ordem da spec e calcula o resumo
