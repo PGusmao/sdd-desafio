@@ -151,7 +151,7 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `Motor_PrimeiraRegraQueRecusaDefineOMotivo`; `Motor_ResumoSomaSemDiferenca`;
     `Motor_ItensNaOrdemDaEntrada`
   - **Commit:** 7bf7ed5
-- [ ] **T-018** — Testa os casos de borda que envolvem mais de uma regra
+- [x] **T-018** — Testa os casos de borda que envolvem mais de uma regra
   - **Atende:** spec seção 7; RN-001 a RN-012
   - **Depende de:** T-015 · **paralela com T-016**
   - **Aceite:** `RN001_RN007_100_004_ViraCemENaoExige`; `RN010_ItemRecusado_NaoConsomeLimite`;
@@ -162,9 +162,7 @@ T-001 → T-002 ─┬─ T-003
     `RN006_TresCopias_UmaPagaDuasCitamAMesma`;
     `RN004_RN011_HospedagemTerminaAposPeriodo_PagaInteira`;
     `RN008_EscritasVariadasDeDiarias_2_3_1_1`
-  - **Status:** em andamento (onda 4, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 661e9b0
 ## Fase 4 — Entrada, saída e CLI
 
 - [x] **T-004** — Lê e valida a solicitação
