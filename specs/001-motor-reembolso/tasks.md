@@ -184,14 +184,12 @@ T-001 → T-002 ─┬─ T-003
   - **Nota:** valores saem com 1 a 2 casas (`60.0`, `110.5`), como no exemplo da spec 4.2; a T-017 deve comparar
     números, não texto.
   - **Commit:** 37483b8
-- [ ] **T-016** — Comando `calcular`, códigos de saída e gravação segura
+- [x] **T-016** — Comando `calcular`, códigos de saída e gravação segura
   - **Atende:** spec seção 4; RN-012; plano DT-005
   - **Depende de:** T-004, T-005, T-015 · **paralela com T-018**
   - **Aceite:** `Cli_EntradaValida_GravaECodigo0`; `RN012_EntradaInvalida_NaoGravaECodigo1`;
     `Cli_UsoIncorreto_Codigo2`
-  - **Status:** em andamento (onda 4, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 4811531
 - [ ] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
   - **Atende:** spec seção 9
   - **Depende de:** T-016 · **paralela com T-019**
