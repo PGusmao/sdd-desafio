@@ -198,14 +198,12 @@ T-001 → T-002 ─┬─ T-003
     `limite_aplicado` de cada item); `Exemplo_Justificativas_D001eD002_TextoDaSpec` (seção 4.2);
     `Exemplo_DuasExecucoes_MesmaSaida`. Esperados copiados da spec, nunca da saída do sistema.
   - **Commit:** 523fea6
-- [ ] **T-019** — README (como rodar e testar) e `CLAUDE.md` apontando para o `plan.md`
+- [x] **T-019** — README (como rodar e testar) e `CLAUDE.md` apontando para o `plan.md`
   - **Atende:** entregáveis do desafio; spec seção 9
   - **Depende de:** T-016 · **paralela com T-017**
   - **Aceite:** seguir o README num clone limpo gera o resultado do exemplo; `CLAUDE.md` sem
     campos `<...>`
-  - **Status:** em andamento (onda 5, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 794537c
 ---
 
 ## Fase 5 — Envelope (criar no Dia 2)
