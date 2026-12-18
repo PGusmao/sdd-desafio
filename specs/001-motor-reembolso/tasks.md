@@ -84,13 +84,11 @@ T-001 → T-002 ─┬─ T-003
     `RN002_ChaveDoFornecedor_PadronizaSemAlterarOTexto`
   - **Commit:** 5e79aba
 
-- [ ] **T-006** — Ignora valor zero ou negativo
+- [x] **T-006** — Ignora valor zero ou negativo
   - **Atende:** RN-003, AMB-015
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN003_ValorNegativo_Ignorado`; `RN003_ValorZero_Ignorado`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** e92d9eb
 - [ ] **T-007** — Recusa despesa fora do período
   - **Atende:** RN-004, AMB-013, AMB-021
   - **Depende de:** T-002 · **paralela**
