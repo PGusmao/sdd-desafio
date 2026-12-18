@@ -131,14 +131,12 @@ T-001 → T-002 ─┬─ T-003
     `RN009_HotelForaDoPeriodo_NaoComprova`; `RN009_HotelDuplicado_SoOMantidoComprova`
   - **Commit:**
 
-- [ ] **T-013** — Aplica o limite diário de alimentação e transporte, com ampliação em viagem
+- [x] **T-013** — Aplica o limite diário de alimentação e transporte, com ampliação em viagem
   - **Atende:** RN-010, AMB-001, AMB-002, AMB-003, AMB-008, AMB-017
   - **Depende de:** T-002 · **paralela** (recebe os dias de viagem prontos)
   - **Aceite:** `RN010_ValorNoLimite_Aprovado`; `RN010_VariosNoDia_ConsomeNaOrdem`;
     `RN010_LimiteEsgotado_Recusa`; `RN010_EmViagem_Amplia50`; `RN010_Sabado_MesmoLimite`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 6bea380
 - [ ] **T-014** — Aplica o limite de hospedagem por diária
   - **Atende:** RN-011, AMB-003, AMB-008, AMB-010, AMB-021
   - **Depende de:** T-011, T-013 · **paralela com T-012**
