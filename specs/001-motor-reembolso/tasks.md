@@ -100,14 +100,12 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN005_Coworking_Recusado`; `RN005_CategoriasDaPolitica_Passam`
   - **Commit:** 4867656
-- [ ] **T-009** — Exige nota fiscal acima de R$ 100,00
+- [x] **T-009** — Exige nota fiscal acima de R$ 100,00
   - **Atende:** RN-007, AMB-004, AMB-005
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN007_SemNota_100_00_NaoExige`; `RN007_SemNota_100_01_Recusa`;
     `RN007_EmViagem_NaoMudaOPiso`
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** ebb41e8
 - [ ] **T-010** — Resolve duplicatas e indica a despesa mantida
   - **Atende:** RN-006, AMB-011, AMB-012
   - **Depende de:** T-002 · **paralela**
