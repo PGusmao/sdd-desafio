@@ -145,14 +145,12 @@ T-001 → T-002 ─┬─ T-003
   - **Commit:** 96a92ec
 ## Fase 3 — Integração e casos de borda
 
-- [ ] **T-015** — Motor: orquestra as regras na ordem da spec e calcula o resumo
+- [x] **T-015** — Motor: orquestra as regras na ordem da spec e calcula o resumo
   - **Atende:** spec seções 4.2 e 8; RN-001 a RN-011
   - **Depende de:** T-003, T-006 a T-014 · **sequencial**
   - **Aceite:** `Motor_PrimeiraRegraQueRecusaDefineOMotivo`; `Motor_ResumoSomaSemDiferenca`;
     `Motor_ItensNaOrdemDaEntrada`
-  - **Status:** em andamento (integração, feita pelo coordenador)
-  - **Commit:**
-
+  - **Commit:** 7bf7ed5
 - [ ] **T-018** — Testa os casos de borda que envolvem mais de uma regra
   - **Atende:** spec seção 7; RN-001 a RN-012
   - **Depende de:** T-015 · **paralela com T-016**
@@ -164,6 +162,7 @@ T-001 → T-002 ─┬─ T-003
     `RN006_TresCopias_UmaPagaDuasCitamAMesma`;
     `RN004_RN011_HospedagemTerminaAposPeriodo_PagaInteira`;
     `RN008_EscritasVariadasDeDiarias_2_3_1_1`
+  - **Status:** em andamento (onda 4, agente em worktree próprio)
   - **Commit:**
 
 ## Fase 4 — Entrada, saída e CLI
@@ -190,6 +189,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-004, T-005, T-015 · **paralela com T-018**
   - **Aceite:** `Cli_EntradaValida_GravaECodigo0`; `RN012_EntradaInvalida_NaoGravaECodigo1`;
     `Cli_UsoIncorreto_Codigo2`
+  - **Status:** em andamento (onda 4, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
