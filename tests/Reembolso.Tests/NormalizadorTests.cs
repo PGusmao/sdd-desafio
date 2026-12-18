@@ -18,6 +18,8 @@ public class NormalizadorTests
     [InlineData("0.005", "0.01")]
     [InlineData("72.50", "72.50")]
     [InlineData("-45", "-45.00")]
+    [InlineData("-45.005", "-45.01")]
+    [InlineData("-0.005", "-0.01")]
     public void RN001_Arredonda_MetadeParaCima(string valor, string esperado)
     {
         var arredondado = Normalizador.ArredondarValor(Decimal(valor));
