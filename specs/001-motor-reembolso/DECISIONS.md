@@ -10,6 +10,51 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-004 — Diárias: sai "noite", entra "diariamente" e zero ou negativo é recusado (spec 1.3 → 1.4) · `2026-12-17`
+
+**Gatilho:** com as T-001 a T-019 concluídas, o autor releu a política do RH e pediu duas mudanças na
+RN-008: tirar `noite` das palavras lidas e validar zero e negativo, "pois não há como pagar por 0
+diárias". Antes de editar, o Claude levantou que a spec 1.3 já tratava o zero como 1 (então "validar"
+só mudava algo se a saída fosse outra), que `-2 diarias` era lido como 2 e que `diariamente` era
+rejeitado de propósito. O autor escolheu recusar só a despesa, com motivo novo, e aceitar
+`diariamente` como palavra.
+
+**O que mudou na spec:**
+
+| Regra                      | De                                                               | Para                                                                                                                                 |
+| -------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| RN-008, AMB-022            | Palavras `diária`, `noite` e `pernoite`; `2 diariamente` valia 1 | Palavras `diária`, `pernoite` e `diariamente`; `noite` não é lida (`3 noites` vale 1); `2 diariamente` vale 2                        |
+| RN-008, AMB-023 (**nova**) | Zero valia 1 diária; `-2 diarias` era lido como 2                | Zero ou negativo (sinal `-` colado ao número, não a uma palavra anterior) torna a quantidade inválida: só essa hospedagem é recusada |
+| Seções 4.2 e 4.3           | 8 motivos                                                        | 9: `DIARIAS_INVALIDAS` (`recusado`), modelo `Quantidade de diárias na descrição deve ser maior que zero; hospedagem recusada.`       |
+| Seção 8                    | 6 regras eliminatórias                                           | 7: quantidade de diárias inválida entre a nota e o limite                                                                            |
+| RN-009                     | Comprova viagem: valor positivo e data no período                | Também: quantidade de diárias válida                                                                                                 |
+| Seção 7                    | —                                                                | 2 casos de borda novos; 3 ajustados (`noites` → `diarias` ou `pernoites`)                                                            |
+| Seção 10                   | —                                                                | Pergunta ao RH sobre descrições com `N noites`                                                                                       |
+
+**Por quê:** pagar por zero diárias não faz sentido, e supor 1 pagaria até R$ 250,00 por uma
+descrição que se contradiz. Rejeitar a solicitação inteira (RN-012) derrubaria as outras despesas
+por um erro de descrição; por isso só a hospedagem é recusada, e depois da nota, para que o `motivo`
+siga a ordem da seção 8. A lista de palavras é decisão do autor.
+
+**Ponto ainda a revisar:** o critério do sinal de menos foi proposto pelo Claude, não escolhido pelo
+autor. O sinal só conta colado ao número e não a uma palavra anterior, para que `Hotel Rio - 2 diarias`
+(exemplo da própria spec) e `Hotel-2 diarias` continuem valendo 2. Está como _A revisar_ na AMB-023.
+
+**O que isso invalidou:** código e testes da T-011 (`ExtrairDiarias`: nova expressão e retorno `int?`;
+30 casos usam "noites"), T-012 e T-014 (fixtures e tratamento de `null`), T-015 (regra nova na
+lista do `Motor`), T-002 (`Motivo` e modelo de justificativa), T-005 (mapeamento do motivo) e T-018
+(fixtures com "noites"). Os totais da seção 9 **não** mudam: `d-013` ("Airbnb 3 noites", 22/07) passa a
+valer 1 diária, continua recusado por falta de nota e `em_viagem` (22/07 é o check-in), e nenhuma
+outra despesa cai em 23 a 25/07. O arquivo `exemplos/despesas-exemplo.json` não é alterado.
+
+**Tasks afetadas:** T-020 (nova, correção) e a tabela de cobertura (RN-008, RN-009 e spec 4.3 voltam
+a `[ ]` até a T-020). O código atual segue a spec 1.3 até a T-020 ser integrada.
+
+**Custo:** 4 arquivos de documentação (`spec.md`, `plan.md`, `tasks.md`, `DECISIONS.md`) e, na T-020,
+cerca de 10 arquivos de código e teste.
+
+---
+
 ## D-003 — Ponto médio do arredondamento (spec 1.2 → 1.3) · `2026-12-17`
 
 **Gatilho:** ao implementar a T-003, o Claude testou o código trocando o modo de arredondamento e

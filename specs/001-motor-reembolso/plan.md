@@ -1,6 +1,6 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 1.1 · **Baseado na spec:** 1.2
+**Versão:** 1.2 · **Baseado na spec:** 1.4
 
 > Este arquivo define o COMO. Regra de negócio nova não entra aqui: vai para a `spec.md`.
 
@@ -46,17 +46,17 @@ tests/
   Reembolso.Tests/
 ```
 
-| Peça                          | Faz                                                                                               | Regras          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------- | --------------- |
-| `LeitorSolicitacao` (Cli)     | Lê o JSON, valida e monta a `Solicitacao`                                                         | RN-012          |
-| `Normalizador` (Core)         | Arredonda valores e padroniza categorias; gera também a chave padronizada do fornecedor           | RN-001, RN-002  |
-| `CalendarioViagem` (Core)     | Extrai diárias (padrão da seção 4.1) e apura os dias de viagem, ignorando cópias                  | RN-008, RN-009  |
-| `ResolvedorDuplicatas` (Core) | Indica, para cada cópia, qual despesa foi mantida; compara categoria e fornecedor já padronizados | RN-006          |
-| Regras eliminatórias (Core)   | Valor, período, categoria, duplicata, nota                                                        | RN-003 a RN-007 |
-| `AplicadorLimites` (Core)     | Consome o limite diário e o de hospedagem                                                         | RN-010, RN-011  |
-| `ModelosJustificativa` (Core) | Um método por modelo da spec 4.3; formata dinheiro e datas                                        | spec 4.3        |
-| `Motor` (Core)                | Orquestra a ordem da seção 8 da spec e soma os totais                                             | —               |
-| `EscritorResultado` (Cli)     | Serializa o resultado                                                                             | spec 4.2        |
+| Peça                          | Faz                                                                                                          | Regras          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------- |
+| `LeitorSolicitacao` (Cli)     | Lê o JSON, valida e monta a `Solicitacao`                                                                    | RN-012          |
+| `Normalizador` (Core)         | Arredonda valores e padroniza categorias; gera também a chave padronizada do fornecedor                      | RN-001, RN-002  |
+| `CalendarioViagem` (Core)     | Extrai diárias (padrão da seção 4.1; `null` se zero ou negativa) e apura os dias de viagem, ignorando cópias | RN-008, RN-009  |
+| `ResolvedorDuplicatas` (Core) | Indica, para cada cópia, qual despesa foi mantida; compara categoria e fornecedor já padronizados            | RN-006          |
+| Regras eliminatórias (Core)   | Valor, período, categoria, duplicata, nota, diárias                                                          | RN-003 a RN-008 |
+| `AplicadorLimites` (Core)     | Consome o limite diário e o de hospedagem                                                                    | RN-010, RN-011  |
+| `ModelosJustificativa` (Core) | Um método por modelo da spec 4.3; formata dinheiro e datas                                                   | spec 4.3        |
+| `Motor` (Core)                | Orquestra a ordem da seção 8 da spec e soma os totais                                                        | —               |
+| `EscritorResultado` (Cli)     | Serializa o resultado                                                                                        | spec 4.2        |
 
 **Fronteiras:** `Reembolso.Core` não referencia JSON, arquivo, console, relógio nem cultura do
 sistema. A dependência é só `Cli → Core`, garantida pela referência entre projetos. Uma mudança
@@ -116,20 +116,23 @@ a `categoria` da saída; o fornecedor da saída não é alterado.
 (sem acentos, minúsculas), usando a primeira ocorrência (`Regex.Match`):
 
 ```
-(?<![\p{L}\p{N}])(?<![0-9][.,])([0-9]+)\s*(?:diarias?|noites?|pernoites?)(?![\p{L}\p{N}])
+(?:(?<![\p{L}\p{N}])(?<sinal>-))?(?<![\p{L}\p{N}])(?<![0-9][.,])(?<numero>[0-9]+)\s*(?:diarias?|diariamente|pernoites?)(?![\p{L}\p{N}])
 ```
 
-| Trecho                              | Faz o quê                                                             |
-| ----------------------------------- | --------------------------------------------------------------------- |
-| `(?<![\p{L}\p{N}])`                 | O número não está colado em letra ou dígito (`Apto2 noites` não vale) |
-| `(?<![0-9][.,])`                    | O número não é a parte decimal de outro (`1,5 diarias` não vale)      |
-| `([0-9]+)`                          | O número inteiro, só algarismos ASCII                                 |
-| `\s*`                               | Espaços opcionais entre o número e a palavra                          |
-| `(?:diarias?\|noites?\|pernoites?)` | As três palavras, singular ou plural                                  |
-| `(?![\p{L}\p{N}])`                  | A palavra termina ali (`diariamente` não vale)                        |
+| Trecho                                  | Faz o quê                                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `(?:(?<![\p{L}\p{N}])(?<sinal>-))?`     | Sinal de menos opcional, só se não estiver colado em letra ou dígito (`Hotel -2 diarias` é negativo; `Hotel-2 diarias` e `Hotel - 2 diarias` não) |
+| `(?<![\p{L}\p{N}])`                     | O número não está colado em letra ou dígito (`Apto2 diarias` não vale)                                                                            |
+| `(?<![0-9][.,])`                        | O número não é a parte decimal de outro (`1,5 diarias` não vale)                                                                                  |
+| `(?<numero>[0-9]+)`                     | O número inteiro, só algarismos ASCII                                                                                                             |
+| `\s*`                                   | Espaços opcionais entre o número e a palavra                                                                                                      |
+| `(?:diarias?\|diariamente\|pernoites?)` | `diária` e `pernoite`, singular ou plural, e `diariamente`; `noite` não está na lista                                                             |
+| `(?![\p{L}\p{N}])`                      | A palavra termina ali (`2 diariasx` não vale)                                                                                                     |
 
-O número é lido com `TryParse`; se não couber no tipo (estouro), é tratado como maior que os dias
-do período, ou seja, vale 1 diária. Zero também vale 1 (RN-008).
+O resultado é `int?`, e `null` quer dizer **quantidade inválida**: o grupo `sinal` casou (vale
+mesmo que o número estoure), ou o número é zero. Sem ocorrência, número que não cabe em `int` ou
+maior que os dias do período: 1 (RN-008). `ExtrairDiarias` é a única fonte da quantidade; nenhuma
+outra peça relê a descrição.
 
 ## 5. Decisões técnicas
 
@@ -180,7 +183,7 @@ renomeado.
 ### DT-006 — Padrões de texto por expressão regular
 
 **Contexto:** a spec 1.2 (AMB-020, AMB-022) aceita variações de escrita de categoria, fornecedor e
-diárias (separadores, espaços opcionais, "pernoite", palavra inteira).
+diárias (separadores, espaços opcionais, "pernoite", palavra inteira, sinal de menos).
 **Decisão:** uma expressão regular para cada padrão, na seção 4.1, com a normalização de acentos
 feita antes, para que as expressões lidem só com ASCII e classes Unicode.
 **Alternativa descartada:** análise caractere a caractere à mão — mais código para as mesmas
@@ -200,6 +203,22 @@ pela regra e devolvendo o texto. A formatação de dinheiro (`R$ 1.250,00`, `-R$
 onde o texto pode divergir da spec, sem ganho, já que ninguém troca o idioma. Montar a frase dentro
 de cada regra — o texto fica espalhado e não se confere contra a spec de uma vez.
 **Consequência:** uma regra nunca escreve frase; ela entrega números a um método.
+
+### DT-008 — Diárias inválidas como regra eliminatória, depois da nota
+
+**Contexto:** a spec 1.4 (RN-008, AMB-023) manda recusar só a hospedagem cuja descrição traz zero ou
+negativo, entre a regra da nota e o limite (seção 8).
+**Decisão:** `RegraDiariasValidas : IRegraEliminatoria`, na posição 6 da lista do `Motor`, que só
+olha hospedagem e usa `ExtrairDiarias(...) is null`. O `Motivo` ganha `DiariasInvalidas`
+(`DIARIAS_INVALIDAS` na saída) e o `ModelosJustificativa` ganha um método para o modelo da spec 4.3.
+`ApurarDiasDeViagem` não conta hospedagem com `null`; `AplicarHospedagem` só recebe sobreviventes,
+que têm quantidade válida.
+**Alternativa descartada:** validar no leitor (RN-012) — rejeitaria a solicitação inteira, contra a
+AMB-023. Devolver `0` como marca de inválido — um valor que parece quantidade e é fácil de
+esquecer de checar; `int?` obriga a tratar.
+**Consequência:** `ExtrairDiarias` muda de assinatura (`int` → `int?`), o que toca T-011, T-012,
+T-014 e seus testes; o contrato da T-002 (`Motivo`, `ModelosJustificativa`) e o mapeamento da T-005
+ganham um caso. Tudo isso fica na T-020.
 
 ## 6. Estratégia de testes
 
@@ -224,5 +243,6 @@ de cada regra — o texto fica espalhado e não se confere contra a spec de uma 
 | ----------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
 | Mudança do dia 2 não cabe no modelo (ex.: campo novo ou regra entre despesas) | Média         | Spec e `DECISIONS.md` primeiro; ajustar o tipo ou incluir um pré-cálculo como o de viagem |
 | Descrição de diárias fora do padrão previsto                                  | Média         | Vale 1 diária (RN-008); se o padrão mudar, muda na spec antes                             |
+| Hospedagem declarada só em "noites"                                           | Média         | Vale 1 diária (RN-008); a pergunta vai ao RH (spec, seção 10)                             |
 | Ambiente de correção sem .NET 10                                              | Baixa         | README declara o pré-requisito e a versão                                                 |
 | Decisão "a revisar" da spec ser alterada                                      | Média         | Cada uma está isolada numa regra; ajustar teste e regra correspondente                    |
