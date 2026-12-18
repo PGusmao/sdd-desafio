@@ -189,6 +189,9 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-004, T-005, T-015 · **paralela com T-018**
   - **Aceite:** `Cli_EntradaValida_GravaECodigo0`; `RN012_EntradaInvalida_NaoGravaECodigo1`;
     `Cli_UsoIncorreto_Codigo2`
+  - **Nota:** falha ao gravar o resultado (pasta inexistente, destino impedido) também sai com código 1; opção
+    repetida ou valor começando por `--` é uso incorreto (código 2). A spec e o DT-005 não dizem isso; registrar no
+    README.
   - **Commit:** 4811531
 - [ ] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
   - **Atende:** spec seção 9
@@ -196,6 +199,7 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` (14 itens, reembolsável R$ 815,43, com `em_viagem` e
     `limite_aplicado` de cada item); `Exemplo_Justificativas_D001eD002_TextoDaSpec` (seção 4.2);
     `Exemplo_DuasExecucoes_MesmaSaida`. Esperados copiados da spec, nunca da saída do sistema.
+  - **Status:** em andamento (onda 5, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-019** — README (como rodar e testar) e `CLAUDE.md` apontando para o `plan.md`
@@ -203,6 +207,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-016 · **paralela com T-017**
   - **Aceite:** seguir o README num clone limpo gera o resultado do exemplo; `CLAUDE.md` sem
     campos `<...>`
+  - **Status:** em andamento (onda 5, agente em worktree próprio)
   - **Commit:**
 
 ---
