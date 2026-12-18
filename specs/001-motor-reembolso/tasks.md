@@ -129,6 +129,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-010, T-011 · **paralela com T-014**
   - **Aceite:** `RN009_DoCheckInAoCheckOut`; `RN009_HotelSemNota_ComprovaViagem`;
     `RN009_HotelForaDoPeriodo_NaoComprova`; `RN009_HotelDuplicado_SoOMantidoComprova`
+  - **Status:** em andamento (onda 2, agente em worktree próprio)
   - **Commit:**
 
 - [x] **T-013** — Aplica o limite diário de alimentação e transporte, com ampliação em viagem
@@ -143,6 +144,7 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `RN011_LimitePorDiaria`; `RN011_ViagemNaoAmplia`;
     `RN011_HospedagensNaoDividemLimite`; `RN011_LimiteAplicado_E250VezesDiarias`;
     `RN011_CheckInNoFimDoPeriodo_PagaDiariasInteiras`
+  - **Status:** em andamento (onda 2, agente em worktree próprio)
   - **Commit:**
 
 ## Fase 3 — Integração e casos de borda
