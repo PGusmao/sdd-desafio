@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.4 · **Status:** rascunho · **Última alteração:** 2026-12-17
+**Versão:** 1.5 · **Status:** rascunho · **Última alteração:** 2026-12-17
 
 ---
 
@@ -90,7 +90,7 @@ Valores monetários têm no máximo duas casas decimais.
 | `CATEGORIA_NAO_REEMBOLSAVEL` | `recusado` | Categoria fora da política                                     |
 | `FORA_DO_PERIODO`            | `recusado` | Data fora do período                                           |
 | `VALOR_NAO_POSITIVO`         | `ignorado` | Valor zero ou negativo                                         |
-| `DIARIAS_INVALIDAS`          | `recusado` | Hospedagem com quantidade de diárias zero ou negativa (RN-008) |
+| `DIARIAS_INVALIDAS`          | `recusado` | Hospedagem cuja descrição só traz diárias inválidas (RN-008)   |
 
 Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, apenas):
 
@@ -168,7 +168,7 @@ mesma justificativa.
 | `LIMITE_EXCEDIDO`            | hospedagem                                                                            | `Limite de hospedagem é {limite} ({diarias} × R$ 250,00); excedente de {excedente} cortado.`                  |
 | `LIMITE_ESGOTADO`            | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt} e já foi consumido por {ids}.`                                      |
 | `SEM_NOTA_FISCAL`            | todas                                                                                 | `Despesa de {valor} excede R$ 100,00 e exige nota fiscal, que não foi informada.`                             |
-| `DIARIAS_INVALIDAS`          | hospedagem                                                                            | `Quantidade de diárias na descrição deve ser maior que zero; hospedagem recusada.`                            |
+| `DIARIAS_INVALIDAS`          | hospedagem                                                                            | `Quantidade de diárias inválida na descrição; hospedagem recusada.`                                           |
 | `DUPLICATA`                  | todas                                                                                 | `Duplicata de {id_mantida}: mesma data, categoria, fornecedor e valor.`                                       |
 | `CATEGORIA_NAO_REEMBOLSAVEL` | todas                                                                                 | `Categoria '{categoria}' não é coberta pela política de reembolso.`                                           |
 | `FORA_DO_PERIODO`            | todas                                                                                 | `Data {data} fora do período de {inicio} a {fim}.`                                                            |
@@ -229,57 +229,76 @@ check-in em 30/07 e 5 diárias, num período que termina em 31/07, é avaliada p
 **Regra:** são duplicatas as despesas com mesma data, mesma categoria padronizada e mesmo
 fornecedor, ambos padronizados como na RN-002 (a comparação não altera o texto do fornecedor), e
 mesmo valor arredondado. Mantém-se uma: a primeira na ordem da entrada que tenha nota fiscal ou,
-se nenhuma tiver, a primeira. As demais são recusadas. A descrição não é comparada.
-**Origem:** política do RH, item 8 (AMB-011, AMB-012)
+se nenhuma tiver, a primeira. As demais são recusadas. A descrição não é comparada para decidir
+se são cópias.
+
+Na hospedagem, a escolha da mantida olha antes a quantidade de diárias (RN-008): mantém-se a
+primeira cópia com quantidade válida e nota fiscal; se nenhuma tiver nota, a primeira com
+quantidade válida; se nenhuma cópia tiver quantidade válida, vale a regra do parágrafo anterior.
+A mantida é avaliada como tendo nota fiscal se qualquer cópia do grupo a tiver: a nota de uma
+cópia recusada passa para a mantida, que conserva as diárias, o valor e o limite próprios.
+**Origem:** política do RH, item 8 (AMB-011, AMB-012, AMB-024)
 **Aceite:** `d-006` é paga (R$ 54,90); `d-007` é recusada citando `d-006`; duas despesas iguais,
 uma com `ALIMENTACAO` e outra com `alimentacao`, ou com fornecedor `Bistro Central` e
-`bistro-central`, também são duplicatas.
+`bistro-central`, também são duplicatas. Duas hospedagens iguais em data, fornecedor e valor,
+a primeira com nota e `0 diarias`, a segunda sem nota e `2 pernoites`: a segunda é mantida e
+avaliada com nota, e a primeira é recusada como duplicata citando a segunda.
 
 ### RN-007 — Nota fiscal
 
 **Regra:** despesa com valor **maior que** R$ 100,00 e sem nota fiscal é recusada integralmente.
 O valor considerado é o da despesa individual, não a soma do dia. Os 50% de viagem não alteram
-este piso.
+este piso. Numa hospedagem duplicada vale a nota de qualquer cópia (RN-006).
 **Origem:** política do RH, item 5 (AMB-004, AMB-005)
 **Aceite:** sem nota, R$ 100,00 (`d-003`) segue para o limite; R$ 100,01 (`d-004`) paga R$ 0,00.
 
 ### RN-008 — Quantidade de diárias
 
-**Regra:** numa despesa de hospedagem, a quantidade de diárias é o número inteiro, em algarismos,
-seguido de uma destas palavras inteiras: `diária` ou `pernoite`, no singular ou no plural, ou
-`diariamente` (ignorando maiúsculas e acentos). `noite` não é lida. Os espaços entre o número e a
-palavra são opcionais. O número não pode fazer parte de uma palavra nem de um número decimal, e a
-palavra não pode continuar em outra letra. O número pode vir com sinal de menos colado a ele
-(`-2`), desde que o sinal não esteja colado à palavra anterior: `Hotel -2 diarias` é negativo;
-`Hotel-2 diarias` e `Hotel - 2 diarias` não. Havendo mais de uma ocorrência válida, vale a primeira.
-Sem ocorrência, ou com número maior que a quantidade de dias do período (de `inicio` a `fim`,
-inclusive), é 1. Com número zero ou negativo a quantidade é inválida: a hospedagem é recusada
+**Regra:** numa despesa de hospedagem, a quantidade de diárias é lida da descrição. Uma
+_ocorrência_ é um número inteiro, em algarismos, seguido de uma destas palavras inteiras: `diária`,
+`noite` ou `pernoite`, no singular ou no plural, ou `diariamente` (ignorando maiúsculas e
+acentos). Os espaços entre o número e a palavra são opcionais. O número não pode fazer parte de
+uma palavra nem de um número decimal, e a palavra não pode continuar em outra letra. O número pode
+vir com sinal de menos colado a ele (`-2`), desde que o sinal não esteja colado à palavra anterior:
+`Hotel -2 diarias` é negativo; `Hotel-2 diarias` e `Hotel - 2 diarias` não.
+
+Sem nenhuma ocorrência na descrição, a quantidade é 1. Havendo ocorrências, cada uma só vale se
+for de 1 até a quantidade de dias do período (de `inicio` a `fim`, inclusive): zero, negativo e
+acima disso (inclusive número grande demais para ser lido) são descartados, e vale a maior das que
+sobram. Havendo ocorrências e nenhuma valendo, a quantidade é inválida: a hospedagem é recusada
 (`DIARIAS_INVALIDAS`, seção 8), não comprova viagem (RN-009) e não chega ao limite (RN-011).
 **Origem:** política do RH, item 3 (AMB-010, AMB-019, AMB-022, AMB-023)
 **Aceite:**
 
-| Descrição                         |  Diárias | Por quê                                                |
-| --------------------------------- | -------: | ------------------------------------------------------ |
-| `Hotel Rio - 2 diarias`           |        2 | caso base; o hífen solto é separador                   |
-| `Hotel Copa, 2 Diárias`           |        2 | maiúsculas e acento                                    |
-| `2diarias`                        |        2 | espaço opcional                                        |
-| `4   PERNOITES`                   |        4 | "pernoites" e vários espaços                           |
-| `1 pernoite`                      |        1 | singular                                               |
-| `2 diariamente`                   |        2 | "diariamente" é uma das palavras                       |
-| `2 pernoites e 3 diarias`         |        2 | vale a primeira ocorrência                             |
-| `Hotel-2 diarias`                 |        2 | hífen colado à palavra anterior é separador, não sinal |
-| `Apto2 diarias`                   |        1 | o `2` está colado em letra; não vale                   |
-| `Hotel centro`                    |        1 | sem ocorrência                                         |
-| `Duas diarias`                    |        1 | número por extenso                                     |
-| `1,5 diarias`                     |        1 | número decimal                                         |
-| `2 diariasx`                      |        1 | a palavra continua em outra letra                      |
-| `Airbnb 3 noites`                 |        1 | "noite" não é lida; sem ocorrência                     |
-| `2 noites e 3 diarias`            |        3 | "noites" não é lida; vale a primeira ocorrência válida |
-| `31 diarias` (período de 31 dias) |       31 | igual aos dias do período                              |
-| `99999999 diarias`                |        1 | maior que os dias do período                           |
-| `0 diarias`                       | recusada | zero: não há o que pagar                               |
-| `Hotel -2 diarias`                | recusada | negativo: sinal colado ao número e não a uma palavra   |
-| `0 diarias e 2 pernoites`         | recusada | vale a primeira ocorrência, que é zero                 |
+| Descrição                         |  Diárias | Por quê                                                   |
+| --------------------------------- | -------: | --------------------------------------------------------- |
+| `Hotel Rio - 2 diarias`           |        2 | caso base; o hífen solto é separador                      |
+| `Hotel Copa, 2 Diárias`           |        2 | maiúsculas e acento                                       |
+| `2diarias`                        |        2 | espaço opcional                                           |
+| `4   PERNOITES`                   |        4 | "pernoites" e vários espaços                              |
+| `1 pernoite`                      |        1 | singular                                                  |
+| `Airbnb 3 noites`                 |        3 | "noites" é lida                                           |
+| `2 diariamente`                   |        2 | "diariamente" é uma das palavras                          |
+| `2 pernoites e 3 diarias`         |        3 | várias ocorrências: vale a maior                          |
+| `2 noites e 3 diarias`            |        3 | idem                                                      |
+| `5 noites (2 diarias)`            |        5 | idem; a divergência não é sinalizada                      |
+| `Hotel 2-3 diarias`               |        3 | só o `3` é seguido da palavra; o hífen colado é separador |
+| `Hotel-2 diarias`                 |        2 | hífen colado à palavra anterior é separador, não sinal    |
+| `02 diarias`                      |        2 | zero à esquerda não muda o número                         |
+| `31 diarias` (período de 31 dias) |       31 | igual aos dias do período                                 |
+| `Hotel`, `Hotel centro`           |        1 | sem ocorrência                                            |
+| `Apto2 diarias`                   |        1 | o `2` está colado em letra; não é ocorrência              |
+| `Duas diarias`                    |        1 | número por extenso; não é ocorrência                      |
+| `1,5 diarias`                     |        1 | número decimal; não é ocorrência                          |
+| `2 diariasx`                      |        1 | a palavra continua em outra letra; não é ocorrência       |
+| `0 diarias e 2 pernoites`         |        2 | zero é descartado; vale a outra ocorrência                |
+| `Hotel -2 diarias e 3 pernoites`  |        3 | negativo é descartado; vale a outra ocorrência            |
+| `99999999 diarias e 2 pernoites`  |        2 | acima dos dias do período é descartado                    |
+| `0 diarias`                       | recusada | zero e nenhuma outra ocorrência: não há o que pagar       |
+| `Hotel -2 diarias`                | recusada | negativo: sinal colado ao número e não a uma palavra      |
+| `99999999 diarias`                | recusada | maior que os dias do período                              |
+| `-99999999999999999999 diarias`   | recusada | negativo, mesmo grande demais para ser lido               |
+| `0 diarias e 99999999 pernoites`  | recusada | nenhuma das ocorrências vale                              |
 
 ### RN-009 — Dias de viagem
 
@@ -403,7 +422,7 @@ não confirmada.
 **Texto original do RH:** "Hospedagem tem limite de R$ 250 por diária."
 **O que não está claro:** a entrada não informa quantas diárias há num lançamento.
 **Decisão:** lê da descrição; sem indicação, 1. O que conta como indicação está em AMB-022;
-zero e negativo, em AMB-023.
+o que torna a quantidade inválida, em AMB-023.
 **Justificativa:** evita cortar quem agrupou diárias e declarou isso.
 **Regra afetada:** RN-008, RN-011 · _Decidida_
 
@@ -420,7 +439,8 @@ fornecedor são comparados já padronizados (RN-002, AMB-020); a descrição nã
 
 **Texto original do RH:** "Duplicatas devem ser tratadas."
 **O que não está claro:** e se só uma das cópias tiver nota fiscal?
-**Decisão:** mantém a primeira com nota; sem nenhuma, a primeira.
+**Decisão:** mantém a primeira com nota; sem nenhuma, a primeira. Na hospedagem, a quantidade de
+diárias entra na escolha (AMB-024).
 **Justificativa:** a ordem de lançamento não deve fazer o colaborador perder uma despesa comprovada.
 **Regra afetada:** RN-006 · _Decidida_
 
@@ -478,8 +498,11 @@ nos negativos (`-45.005` → `-45,01`).
 
 **Texto original do RH:** "R$ 250 por diária"
 **O que não está claro:** até que número a descrição é crível.
-**Decisão:** número maior que os dias do período vale 1.
-**Justificativa:** um número assim é erro de digitação e inflaria o limite e os dias de viagem.
+**Decisão:** número maior que os dias do período é descartado como ocorrência; se não sobrar outra
+que valha, a quantidade é inválida e a hospedagem é recusada (AMB-023). A versão 1.4 e as
+anteriores liam esse caso como 1 diária (revisto em D-005).
+**Justificativa:** um número assim é erro de digitação e inflaria o limite e os dias de viagem;
+pagar 1 diária por um dado que se contradiz supõe o que o colaborador não declarou.
 **Regra afetada:** RN-008, RN-011 · _Decidida_
 
 ### AMB-020 — Separadores na categoria
@@ -512,69 +535,97 @@ pergunta ao RH (seção 10)
 **O que não está claro:** quais escritas da descrição indicam a quantidade: `2diarias` sem espaço?
 `3 pernoites`? `3 noites`? `1,5 diarias`? `2 diariamente`?
 **Decisão:** número inteiro em algarismos, com espaços opcionais, seguido da palavra inteira
-`diária`, `pernoite` (singular ou plural) ou `diariamente`. `noite` não é lida (revisto em D-004;
-a versão 1.3 a lia). Número decimal, número colado em letras e palavra que continua em outra
-letra não valem.
+`diária`, `noite` ou `pernoite` (singular ou plural) ou `diariamente`. `noite` voltou a ser lida em
+D-005 (a versão 1.4 a tirou). Número decimal, número colado em letras e palavra que continua em
+outra letra não são ocorrência, e a descrição sem ocorrência vale 1 diária. Havendo mais de uma
+ocorrência, valem as que estão entre 1 e os dias do período, e vale a maior delas.
 **Justificativa:** a descrição é texto livre; aceitar as escritas usuais evita cortar quem
-declarou as diárias, e exigir palavras inteiras evita ler quantidade onde não há. A lista de
-palavras é decisão do autor após reler a política (D-004).
+declarou as diárias, e exigir palavras inteiras evita ler quantidade onde não há. Descartar as
+ocorrências inválidas antes de escolher faz `0 diarias e 2 pernoites` valer 2, sem deixar o zero
+ou um número absurdo esconder a quantidade declarada. A lista de palavras e o critério da maior
+são decisão do autor (D-004, D-005).
 **Regra afetada:** RN-008, RN-011 · _Decidida_
 
-### AMB-023 — Quantidade de diárias zero ou negativa
+### AMB-023 — Quantidade de diárias inválida
 
 **Texto original do RH:** "Hospedagem tem limite de R$ 250 por diária."
-**O que não está claro:** a descrição pode trazer `0 diarias` ou `-2 diarias`; o limite seria
-R$ 0,00 ou negativo. A versão 1.3 tratava o zero como 1 diária e lia `-2` como 2.
-**Decisão:** quantidade zero ou negativa é inválida: a hospedagem é recusada (`DIARIAS_INVALIDAS`),
-não comprova viagem e não chega ao limite. Só essa despesa é recusada; a solicitação segue.
+**O que não está claro:** a descrição pode trazer `0 diarias`, `-2 diarias` ou `99999999 diarias`;
+o limite seria R$ 0,00, negativo ou absurdo. A versão 1.3 tratava o zero como 1 diária e lia `-2`
+como 2; a 1.4 recusava já na primeira ocorrência zero ou negativa.
+**Decisão:** ocorrência com zero, negativo ou número maior que os dias do período não vale e é
+descartada. Se a descrição tem ocorrências e nenhuma vale, a quantidade é inválida: a hospedagem é
+recusada (`DIARIAS_INVALIDAS`), não comprova viagem e não chega ao limite. Só essa despesa é
+recusada; a solicitação segue. Descrição sem nenhuma ocorrência não é inválida: vale 1 (AMB-010).
 Negativo é o sinal `-` colado ao número e não a uma palavra anterior (RN-008).
 **Justificativa:** não há como pagar por zero diárias, e supor 1 pagaria até R$ 250,00 por uma
 descrição que se contradiz. Rejeitar a solicitação inteira (RN-012) puniria as outras despesas
-por um erro de descrição.
-**Regra afetada:** RN-008, RN-009 · _Decidida_ (zero e negativo recusam a despesa); o critério do
-sinal de menos (colado ao número, não a uma palavra) é _A revisar_: foi proposto pelo agente para
-não quebrar `Hotel Rio - 2 diarias`
+por um erro de descrição. Quando outra ocorrência vale, o dado válido existe e é o que se paga
+(D-005).
+**Regra afetada:** RN-008, RN-009 · _Decidida_ (inválida recusa a despesa; descartar antes de
+escolher a maior; o sinal de menos só conta colado ao número, e `-2` difere de `- 2`, o que também
+preserva `Hotel Rio - 2 diarias`)
+
+### AMB-024 — Cópia de hospedagem com diárias inválidas
+
+**Texto original do RH:** "Duplicatas devem ser tratadas."
+**O que não está claro:** a mantida é escolhida pela nota (AMB-012), sem olhar a descrição. Se a
+que tem nota diz `0 diarias` e a cópia sem nota diz `2 pernoites`, a mantida seria recusada por
+`DIARIAS_INVALIDAS`, a cópia por `DUPLICATA`, e nada seria pago nem comprovaria viagem.
+**Decisão:** na hospedagem, mantém-se a primeira cópia com diárias válidas, preferindo a que tem
+nota; a mantida é avaliada como tendo nota se qualquer cópia a tiver, e conserva as próprias
+diárias, valor e limite. Só se aplica a cópias pela RN-006 (mesma data, categoria, fornecedor e
+valor); hospedagens que diferem em algum desses campos não se mesclam.
+**Justificativa:** os dois lançamentos são a mesma despesa dividida em dois registros: um tem a
+nota e o outro tem a quantidade de diárias. Juntá-los dá o registro completo e não faz o
+colaborador perder uma despesa comprovada por causa da ordem de lançamento.
+**Regra afetada:** RN-006, RN-007, RN-009 · _Decidida_
 
 ---
 
 ## 7. Casos de borda
 
-| Caso                                      | Entrada                                                               | Comportamento esperado                                       | Regra          |
-| ----------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | -------------- |
-| Nota no limite exato                      | R$ 100,00 sem nota                                                    | Não exige nota; segue para o limite                          | RN-007         |
-| Nota 1 centavo acima                      | R$ 100,01 sem nota                                                    | `recusado`, `SEM_NOTA_FISCAL`                                | RN-007         |
-| Arredondamento cruza a fronteira          | R$ 100,004 sem nota                                                   | Vira R$ 100,00; não exige nota                               | RN-001, RN-007 |
-| Valor exatamente no limite                | alimentação R$ 60,00                                                  | `aprovado`                                                   | RN-010         |
-| Vários itens no dia                       | R$ 40 + R$ 30 de alimentação                                          | R$ 40 aprovado; R$ 20 `parcial`                              | RN-010         |
-| Recusado não consome limite               | item sem nota de R$ 100,01 antes de item de R$ 50 (transporte)        | O de R$ 50 é `aprovado`                                      | RN-007, RN-010 |
-| Dia do check-out                          | alimentação R$ 90 em D+N                                              | `aprovado` (em viagem)                                       | RN-009, RN-010 |
-| Hospedagem sem nota                       | `d-013` + alimentação no mesmo dia                                    | Hospedagem recusada; alimentação com limite de R$ 90         | RN-007, RN-009 |
-| Hospedagem antes do período               | check-in antes de `inicio`, diárias dentro dele                       | Recusada; não comprova viagem                                | RN-004, RN-009 |
-| Primeira cópia sem nota                   | cópia sem nota seguida de cópia com nota                              | A com nota é mantida                                         | RN-006         |
-| Hospedagens duplicadas                    | "2 diarias" (mantida) e cópia com "5 pernoites"                       | Viagem cobre só D a D+2                                      | RN-006, RN-009 |
-| Diárias acima do período                  | "99999999 diarias", R$ 300,00 com nota                                | 1 diária: `parcial`, R$ 250,00                               | RN-008, RN-011 |
-| Diárias escritas de outro jeito           | "2diarias", "3 pernoites", "1,5 diarias", "2 diariamente", "4 noites" | 2, 3, 1, 2 e 1 diária, respectivamente                       | RN-008         |
-| Diárias zero ou negativas                 | "0 diarias" e "Hotel -2 diarias", R$ 300,00 com nota                  | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem         | RN-008, RN-009 |
-| Hospedagem sem nota e sem diárias válidas | R$ 300,00 sem nota, "0 diarias"                                       | `recusado`, `SEM_NOTA_FISCAL` (a nota vem antes)             | RN-007, RN-008 |
-| Hospedagem termina após o período         | check-in 30/07, "5 diarias", R$ 1.250,00 com nota, período até 31/07  | `aprovado`, R$ 1.250,00, `limite_aplicado` R$ 1.250,00       | RN-004, RN-011 |
-| Categoria com separador                   | `Transporte-Urbano` e `transporte urbano`                             | Ambas viram `transporte_urbano`                              | RN-002         |
-| Categoria sem separador                   | `transporteurbano`                                                    | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`                     | RN-002, RN-005 |
-| Categoria vazia                           | `categoria: ""`                                                       | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`; solicitação aceita | RN-005, RN-012 |
-| Duplicata com grafia diferente            | `ALIMENTACAO` e `alimentacao`, mesmo dia, fornecedor e valor          | A segunda é `recusado`, `DUPLICATA`                          | RN-002, RN-006 |
-| Três cópias                               | três despesas iguais                                                  | Uma paga; as outras duas citam a mesma mantida               | RN-006         |
-| Valor que arredonda para zero             | R$ 0,004                                                              | Vira R$ 0,00; `ignorado`                                     | RN-001, RN-003 |
-| Texto vazio                               | `fornecedor: ""`                                                      | Processada normalmente                                       | RN-012         |
-| `id` vazio                                | `id: ""`                                                              | Solicitação rejeitada                                        | RN-012         |
-| Valor zero                                | R$ 0,00                                                               | `ignorado`                                                   | RN-003         |
-| Lista vazia                               | `despesas: []`                                                        | Totais R$ 0,00 e `itens` vazio                               | RN-012         |
-| `id` repetido                             | dois itens com o mesmo `id`                                           | Solicitação rejeitada                                        | RN-012         |
+| Caso                                      | Entrada                                                               | Comportamento esperado                                         | Regra          |
+| ----------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | -------------- |
+| Nota no limite exato                      | R$ 100,00 sem nota                                                    | Não exige nota; segue para o limite                            | RN-007         |
+| Nota 1 centavo acima                      | R$ 100,01 sem nota                                                    | `recusado`, `SEM_NOTA_FISCAL`                                  | RN-007         |
+| Arredondamento cruza a fronteira          | R$ 100,004 sem nota                                                   | Vira R$ 100,00; não exige nota                                 | RN-001, RN-007 |
+| Valor exatamente no limite                | alimentação R$ 60,00                                                  | `aprovado`                                                     | RN-010         |
+| Vários itens no dia                       | R$ 40 + R$ 30 de alimentação                                          | R$ 40 aprovado; R$ 20 `parcial`                                | RN-010         |
+| Recusado não consome limite               | item sem nota de R$ 100,01 antes de item de R$ 50 (transporte)        | O de R$ 50 é `aprovado`                                        | RN-007, RN-010 |
+| Dia do check-out                          | alimentação R$ 90 em D+N                                              | `aprovado` (em viagem)                                         | RN-009, RN-010 |
+| Hospedagem sem nota                       | `d-013` + alimentação no mesmo dia                                    | Hospedagem recusada; alimentação com limite de R$ 90           | RN-007, RN-009 |
+| Hospedagem antes do período               | check-in antes de `inicio`, diárias dentro dele                       | Recusada; não comprova viagem                                  | RN-004, RN-009 |
+| Primeira cópia sem nota                   | cópia sem nota seguida de cópia com nota                              | A com nota é mantida                                           | RN-006         |
+| Hospedagens duplicadas                    | "2 diarias" (mantida) e cópia com "5 pernoites"                       | Viagem cobre só D a D+2                                        | RN-006, RN-009 |
+| Diárias acima do período                  | "99999999 diarias", R$ 300,00 com nota                                | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem           | RN-008, RN-009 |
+| Diárias escritas de outro jeito           | "2diarias", "3 pernoites", "1,5 diarias", "2 diariamente", "4 noites" | 2, 3, 1, 2 e 4 diárias, respectivamente                        | RN-008         |
+| Descrição sem quantidade de diárias       | "Hotel", R$ 300,00 com nota                                           | 1 diária: `parcial`, R$ 250,00                                 | RN-008, RN-011 |
+| Diárias zero ou negativas                 | "0 diarias" e "Hotel -2 diarias", R$ 300,00 com nota                  | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem           | RN-008, RN-009 |
+| Zero ao lado de uma quantidade válida     | "0 diarias e 2 pernoites", R$ 400,00 com nota                         | 2 diárias: `aprovado`, R$ 400,00; comprova viagem              | RN-008, RN-009 |
+| Várias quantidades na descrição           | "2 pernoites e 3 diarias", R$ 700,00 com nota                         | 3 diárias (a maior): `aprovado`, `limite_aplicado` R$ 750,00   | RN-008, RN-011 |
+| Quantidade absurda ao lado de uma válida  | "99999999 diarias e 2 pernoites", R$ 400,00 com nota                  | 2 diárias: `aprovado`, R$ 400,00                               | RN-008         |
+| Cópia com nota e diárias inválidas        | `d-a` com nota e "0 diarias"; `d-b` sem nota e "2 pernoites"; iguais  | `d-b` mantida, com a nota de `d-a`; `d-a` `DUPLICATA` de `d-b` | RN-006, RN-007 |
+| Hospedagem sem nota e sem diárias válidas | R$ 300,00 sem nota, "0 diarias"                                       | `recusado`, `SEM_NOTA_FISCAL` (a nota vem antes)               | RN-007, RN-008 |
+| Hospedagem termina após o período         | check-in 30/07, "5 diarias", R$ 1.250,00 com nota, período até 31/07  | `aprovado`, R$ 1.250,00, `limite_aplicado` R$ 1.250,00         | RN-004, RN-011 |
+| Categoria com separador                   | `Transporte-Urbano` e `transporte urbano`                             | Ambas viram `transporte_urbano`                                | RN-002         |
+| Categoria sem separador                   | `transporteurbano`                                                    | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`                       | RN-002, RN-005 |
+| Categoria vazia                           | `categoria: ""`                                                       | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`; solicitação aceita   | RN-005, RN-012 |
+| Duplicata com grafia diferente            | `ALIMENTACAO` e `alimentacao`, mesmo dia, fornecedor e valor          | A segunda é `recusado`, `DUPLICATA`                            | RN-002, RN-006 |
+| Três cópias                               | três despesas iguais                                                  | Uma paga; as outras duas citam a mesma mantida                 | RN-006         |
+| Valor que arredonda para zero             | R$ 0,004                                                              | Vira R$ 0,00; `ignorado`                                       | RN-001, RN-003 |
+| Texto vazio                               | `fornecedor: ""`                                                      | Processada normalmente                                         | RN-012         |
+| `id` vazio                                | `id: ""`                                                              | Solicitação rejeitada                                          | RN-012         |
+| Valor zero                                | R$ 0,00                                                               | `ignorado`                                                     | RN-003         |
+| Lista vazia                               | `despesas: []`                                                        | Totais R$ 0,00 e `itens` vazio                                 | RN-012         |
+| `id` repetido                             | dois itens com o mesmo `id`                                           | Solicitação rejeitada                                          | RN-012         |
 
 ## 8. Ordem de aplicação das regras
 
 Primeiro a solicitação inteira é validada (RN-012) e todos os valores e categorias são
 padronizados (RN-001, RN-002). Os dias de viagem são apurados a partir das hospedagens que
 comprovam viagem (RN-008, RN-009), já descartadas as cópias (RN-006), independentemente da
-posição delas na lista.
+posição delas na lista. Para escolher a mantida entre hospedagens duplicadas, a quantidade de
+diárias de cada cópia (RN-008) é lida antes.
 
 Depois cada despesa passa, nesta ordem, pelas regras abaixo. A primeira que a recusar ou
 ignorar encerra a avaliação e define o `motivo`:
@@ -632,4 +683,6 @@ também para item recusado (`d-013`, hospedagem sem nota, ainda comprova viagem)
 | Duas refeições reais, iguais em valor e fornecedor, no mesmo dia?                | Tratadas como duplicata (RN-006).                                                                                         |
 | Fracionar uma despesa em várias de até R$ 100 para não apresentar nota?          | Não é detectado; o limite diário ainda se aplica a alimentação e transporte (RN-007).                                     |
 | Refeição cobrada por hotel (`d-011`) é alimentação ou hospedagem?                | Vale a categoria declarada.                                                                                               |
-| Descrição com `N noites` (sem `diária` nem `pernoite`) deve valer como diárias?  | Não é lida; vale 1 diária (RN-008, AMB-022).                                                                              |
+| Descrição com várias quantidades diferentes (ex.: `5 noites (2 diarias)`)?       | Vale a maior das que forem válidas (RN-008, AMB-022).                                                                     |
+| Hospedagem cuja descrição não informa as diárias?                                | Vale 1 diária (RN-008, AMB-010).                                                                                          |
+| Cópias da hospedagem, uma com nota e diárias inválidas e outra válida sem nota?  | Mantém-se a válida, que recebe a nota da outra (RN-006, AMB-024).                                                         |

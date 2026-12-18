@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 1.3 · **Baseado na spec:** 1.4 e no plano 1.2
+**Versão:** 1.4 · **Baseado na spec:** 1.5 e no plano 1.3
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
@@ -23,7 +23,7 @@
 | 3 | T-015 | **Sequencial** (integração) | ondas 1 e 2 integradas |
 | 4 | T-016 e T-018 | **Paralelo** entre si | T-015 (T-016 também usa T-004 e T-005) |
 | 5 | T-017 e T-019 | **Paralelo** entre si | T-016 integrada |
-| 6 | T-020 | **Sequencial** (correção da RN-008, spec 1.4) | ondas 1 a 5 integradas |
+| 6 | T-020 | **Sequencial** (correção da RN-008 e da RN-006, spec 1.5) | ondas 1 a 5 integradas |
 
 ```
 T-001 → T-002 ─┬─ T-003
@@ -42,8 +42,9 @@ T-001 → T-002 ─┬─ T-003
 - **T-014** altera o mesmo componente de limites que a T-013 e usa a contagem da T-011.
 - **T-015** junta todas as regras na ordem da seção 8 da spec.
 - **T-017** e **T-019** precisam da linha de comando funcionando.
-- **T-020** muda de uma vez contratos e código das T-002, T-005, T-011, T-012, T-014 e T-015
-  (`ExtrairDiarias` passa de `int` para `int?`); não há como dividir sem deixar a suíte vermelha.
+- **T-020** muda de uma vez contratos e código das T-002, T-005, T-010, T-011, T-012, T-014 e T-015
+  (`ExtrairDiarias` passa de `int` para `int?` e o `ResolvedorDuplicatas` passa a chamá-lo); não há
+  como dividir sem deixar a suíte vermelha.
 
 **Regras para a execução em paralelo**
 
@@ -227,35 +228,47 @@ T-001 → T-002 ─┬─ T-003
 
 ## Fase 5 — Correções
 
-- [ ] **T-020** — Fix RN-008: `noite` deixa de ser lida, `diariamente` passa a ser lida e hospedagem com
-  diárias zero ou negativas é recusada
-  - **Atende:** RN-008, RN-009; spec 4.2, 4.3 e 8; AMB-022, AMB-023; D-004; plano 4.1 e DT-008
-  - **Depende de:** T-011, T-012, T-014, T-015, T-018 · **sequencial**
-  - **Altera:** `CalendarioViagem.ExtrairDiarias` (expressão nova do plano 4.1; devolve `int?`, `null` =
-    inválida) e `ApurarDiasDeViagem` (não conta hospedagem inválida); nova `RegraDiariasValidas` na
-    posição 6 do `Motor` (depois da nota, antes do limite); `Motivo.DiariasInvalidas` e o método do
-    modelo em `ModelosJustificativa` (T-002); mapeamento `DIARIAS_INVALIDAS` no `EscritorResultado`
-    (T-005); fixtures com "noites" nos testes das T-011, T-012, T-014 e T-018.
-  - **Aceite:** `RN008_Noites_NaoELida` (`Airbnb 3 noites` → 1; `2 noites e 3 diarias` → 3);
-    `RN008_Diariamente_ELida` (`2 diariamente` → 2; `2 diariasx` → 1);
-    `RN008_SinalDeMenos_SoColadoAoNumero` (`Hotel -2 diarias` inválida; `Hotel-2 diarias` e
-    `Hotel Rio - 2 diarias` → 2); `RN008_ZeroOuNegativo_Invalida` (`0 diarias`,
-    `0 diarias e 2 pernoites`, `-99999999999999999999 diarias`); as 20 linhas da tabela nova da RN-008
-    como `[Theory]`; `RN008_RegraDiariasValidas_RecusaComOModelo` (texto exato da 4.3 e
-    `limite_aplicado` nulo); `Justificativa_DiariasInvalidas_TextoExatoDaSpec`;
-    `RN009_DiariasInvalidas_NaoComprovaViagem`;
-    `Motor_DiariasInvalidas_VemDepoisDaNotaEAntesDoLimite` (sem nota e `0 diarias` →
-    `SEM_NOTA_FISCAL`; com nota → `DIARIAS_INVALIDAS`); `Saida_Motivo_DiariasInvalidas`. Casos de borda
-    da T-018 ajustados: `RN008_EscritasVariadasDeDiarias_2_3_1_2_1` (era `..._2_3_1_1`),
-    `RN008_RN011_DiariasAbsurdas_PagaUmaDiaria` com `99999999 diarias`, e novos
-    `RN008_RN009_DiariasZeroOuNegativas_RecusaENaoComprova` e
-    `RN007_RN008_SemNotaEDiariasZero_RecusaPorNota`. `Exemplo_ItensETotais_ConformeSecao9` segue verde
-    sem mudar.
-  - **Nota:** `exemplos/despesas-exemplo.json` não muda (é do enunciado). `d-013` ("Airbnb 3 noites",
-    22/07) passa a valer 1 diária e continua recusado por falta de nota e `em_viagem` (22/07 é o
-    check-in); nenhuma outra despesa cai em 23 a 25/07, então a seção 9 não muda. O critério do sinal de
-    menos (AMB-023) está como _A revisar_ na spec: se o autor mudar, mudam a expressão e três linhas da
-    tabela da RN-008.
+- [ ] **T-020** — Fix RN-008 e RN-006: `noite` volta a ser lida, vale a maior ocorrência válida, diárias
+  inválidas recusam a hospedagem e a mantida de uma hospedagem duplicada é a de diárias válidas, com a nota
+  da outra
+  - **Atende:** RN-006, RN-007, RN-008, RN-009; spec 4.2, 4.3 e 8; AMB-019, AMB-022, AMB-023, AMB-024; D-004,
+    D-005; plano 4.1, DT-008 e DT-009
+  - **Depende de:** T-010, T-011, T-012, T-014, T-015, T-018 · **sequencial**
+  - **Altera:** `CalendarioViagem.ExtrairDiarias` (expressão e algoritmo do plano 4.1: todas as ocorrências,
+    descarta as fora de 1 a dias do período, vale a maior; devolve `int?`, `null` = inválida) e
+    `ApurarDiasDeViagem` (não conta hospedagem inválida); `ResolvedorDuplicatas` (T-010: recebe o
+    período, escolhe a mantida da hospedagem pelas diárias e informa as que herdam nota) e `RegraNotaFiscal`
+    (T-009: considera nota herdada); nova `RegraDiariasValidas` na posição 6 do `Motor` (depois da nota,
+    antes do limite); `Motivo.DiariasInvalidas` e o método do modelo em `ModelosJustificativa` (T-002);
+    mapeamento `DIARIAS_INVALIDAS` no `EscritorResultado` (T-005); testes das T-010, T-011, T-012, T-014 e
+    T-018 que dependem da regra antiga (primeira ocorrência, zero ou absurdo valendo 1).
+  - **Aceite:** `RN008_Noites_SaoLidas` (`Airbnb 3 noites` → 3); `RN008_Diariamente_ELida` (`2 diariamente` → 2);
+    `RN008_VariasOcorrencias_ValeAMaior` (`2 pernoites e 3 diarias` → 3; `2 noites e 3 diarias` → 3;
+    `5 noites (2 diarias)` → 5); `RN008_ZeroNegativoOuAbsurdo_SaoDescartados` (`0 diarias e 2 pernoites` → 2;
+    `Hotel -2 diarias e 3 pernoites` → 3; `99999999 diarias e 2 pernoites` → 2);
+    `RN008_SemOcorrencia_Vale1` (`Hotel`, `Hotel centro`, `Apto2 diarias`, `Duas diarias`, `1,5 diarias`,
+    `2 diariasx` → 1); `RN008_SinalDeMenos_SoColadoAoNumero` (`Hotel -2 diarias` inválida; `Hotel-2 diarias` e
+    `Hotel Rio - 2 diarias` → 2); `RN008_NenhumaOcorrenciaValida_Invalida` (`0 diarias`, `99999999 diarias`,
+    `-99999999999999999999 diarias`, `0 diarias e 99999999 pernoites`); as 27 linhas da tabela da RN-008
+    como `[Theory]`; `RN008_RegraDiariasValidas_RecusaComOModelo` (texto exato da 4.3 e `limite_aplicado`
+    nulo); `Justificativa_DiariasInvalidas_TextoExatoDaSpec`; `RN009_DiariasInvalidas_NaoComprovaViagem`;
+    `Motor_DiariasInvalidas_VemDepoisDaNotaEAntesDoLimite` (sem nota e `0 diarias` → `SEM_NOTA_FISCAL`; com
+    nota → `DIARIAS_INVALIDAS`); `Saida_Motivo_DiariasInvalidas`;
+    `RN006_Hospedagem_MantidaTemDiariasValidas_ERecebeANota` (`d-a` com nota e `0 diarias`, `d-b` sem nota e
+    `2 pernoites`: `d-b` mantida e paga, `d-a` `DUPLICATA` citando `d-b`);
+    `RN006_Hospedagem_ComNotaEDiariasValidas_Mantem` (a primeira válida com nota vence);
+    `RN006_Hospedagem_NenhumaValida_VigoraARegraGeral`; `RN007_HospedagemDuplicada_NotaDeQualquerCopia`;
+    `RN009_HospedagemDuplicada_ViagemComAsDiariasDaMantida`. Casos de borda da T-018 ajustados:
+    `RN008_EscritasVariadasDeDiarias_2_3_1_2_4` (era `..._2_3_1_1`), `RN008_RN009_DiariasAbsurdas_Recusa` (era
+    `RN008_RN011_DiariasAbsurdas_PagaUmaDiaria`), e novos `RN008_RN011_SemQuantidade_PagaUmaDiaria`,
+    `RN008_RN009_DiariasZeroOuNegativas_RecusaENaoComprova`, `RN007_RN008_SemNotaEDiariasZero_RecusaPorNota`,
+    `RN008_ZeroAoLadoDeValida_Paga`, `RN008_VariasQuantidades_ValeAMaior`,
+    `RN008_AbsurdoAoLadoDeValida_Paga` e `RN006_RN007_CopiaComNotaEDiariasInvalidas_MesclaNaValida`.
+    `Exemplo_ItensETotais_ConformeSecao9` segue verde sem mudar.
+  - **Nota:** `exemplos/despesas-exemplo.json` não muda (é do enunciado). `d-013` ("Airbnb 3 noites", 22/07)
+    vale 3 diárias, como já valia na spec 1.3, e continua recusado por falta de nota e `em_viagem` (22 a
+    25/07); nenhuma outra despesa cai nessas datas, então a seção 9 não muda. O código atual segue a spec 1.3
+    até esta task. O critério do sinal de menos (AMB-023) está decidido: `-` colado ao número é negativo.
   - **Commit:**
 
 ---
@@ -277,10 +290,10 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 | RN-003 | AMB-015 | T-006 | T-006, T-018 | [x] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
 | RN-005 | — | T-008 | T-008 | [x] |
-| RN-006 | AMB-011, AMB-012 | T-010 | T-010, T-018 | [x] |
-| RN-007 | AMB-004, AMB-005 | T-009 | T-009, T-018 | [x] |
+| RN-006 | AMB-011, AMB-012, AMB-024 | T-010, T-020 | T-010, T-018, T-020 | [ ] |
+| RN-007 | AMB-004, AMB-005, AMB-024 | T-009, T-020 | T-009, T-018, T-020 | [ ] |
 | RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [ ] |
-| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023 | T-012, T-020 | T-012, T-018, T-020 | [ ] |
+| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024 | T-012, T-020 | T-012, T-018, T-020 | [ ] |
 | RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [x] |
 | RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014 | T-014, T-018 | [x] |
 | RN-012 | — | T-004 | T-004, T-016 | [x] |
