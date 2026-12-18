@@ -1,2 +1,3 @@
-// O comando `calcular` é implementado na T-016.
-return 0;
+using Reembolso.Cli;
+
+return ComandoCalcular.Executar(args, Console.Out, Console.Error);
