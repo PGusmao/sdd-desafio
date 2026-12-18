@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 1.1 · **Baseado na spec:** 1.2 e no plano 1.1
+**Versão:** 1.2 · **Baseado na spec:** 1.3 e no plano 1.1
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
@@ -76,8 +76,8 @@ T-001 → T-002 ─┬─ T-003
 - [x] **T-003** — Arredonda valores e padroniza categorias
   - **Atende:** RN-001, RN-002, AMB-014, AMB-016, AMB-020; plano 4.1 e DT-006
   - **Depende de:** T-002 · **paralela**
-  - **Aceite:** `RN001_Arredonda_MetadeParaCima` (33,333 → 33,33; 33,335 → 33,34);
-    `RN002_Categoria_IgnoraCaixaAcentoEspaco`; `RN002_Separadores_ViramUnderscore` (um caso por
+  - **Aceite:** `RN001_Arredonda_MetadeParaCima` (33,333 → 33,33; 33,335 → 33,34; 0,005 → 0,01;
+    −45,005 → −45,01); `RN002_Categoria_IgnoraCaixaAcentoEspaco`; `RN002_Separadores_ViramUnderscore` (um caso por
     exemplo da RN-002); `RN002_SemSeparador_NaoEDaPolitica`; `RN002_SoSimbolos_FicaVazia`;
     `RN002_ChaveDoFornecedor_PadronizaSemAlterarOTexto`
   - **Commit:** 5e79aba
