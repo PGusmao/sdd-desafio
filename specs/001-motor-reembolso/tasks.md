@@ -70,6 +70,8 @@ T-001 → T-002 ─┬─ T-003
     (`R$ 1.250,00`, `-R$ 45,00`); `Formato_Data_ddMMaaaa`;
     `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` (todos os modelos e variações da seção 4.3)
   - **Commit:** a0dba1d
+  - **Nota:** contrato ampliado em commit separado, antes da onda 1: `CategoriasPolitica.Reconhecer` (texto
+    padronizado → `CategoriaPolitica?`), usado por T-008, T-013 e T-014.
 
 ## Fase 2 — Regras de negócio
 
@@ -86,6 +88,7 @@ T-001 → T-002 ─┬─ T-003
   - **Atende:** RN-003, AMB-015
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN003_ValorNegativo_Ignorado`; `RN003_ValorZero_Ignorado`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-007** — Recusa despesa fora do período
@@ -93,12 +96,14 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN004_DatasLimite_Aceitas`; `RN004_ForaDoPeriodo_Recusada`;
     `RN004_Hospedagem_ValeACheckIn` (check-in em 30/07 passa; antes de `inicio` recusa)
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-008** — Recusa categoria fora da política
   - **Atende:** RN-005
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN005_Coworking_Recusado`; `RN005_CategoriasDaPolitica_Passam`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-009** — Exige nota fiscal acima de R$ 100,00
@@ -106,6 +111,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN007_SemNota_100_00_NaoExige`; `RN007_SemNota_100_01_Recusa`;
     `RN007_EmViagem_NaoMudaOPiso`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-010** — Resolve duplicatas e indica a despesa mantida
@@ -115,6 +121,7 @@ T-001 → T-002 ─┬─ T-003
     `RN006_DescricaoDiferente_ContinuaDuplicata`;
     `RN006_CategoriaEFornecedor_ComparadosPadronizados` (`ALIMENTACAO` × `alimentacao`;
     `Bistro Central` × `bistro-central`); `RN006_TresCopias_MantemUma`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-011** — Extrai a quantidade de diárias da descrição
@@ -124,6 +131,7 @@ T-001 → T-002 ─┬─ T-003
     `RN008_PrimeiraOcorrenciaValida`; `RN008_SemPadraoOuZero_Vale1`;
     `RN008_DecimalNumeroColadoOuPalavraMaior_Vale1`; `RN008_AcimaDosDiasDoPeriodo_Vale1`;
     todos os exemplos da tabela da RN-008 como `[Theory]`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-012** — Apura os dias de viagem
@@ -138,6 +146,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-002 · **paralela** (recebe os dias de viagem prontos)
   - **Aceite:** `RN010_ValorNoLimite_Aprovado`; `RN010_VariosNoDia_ConsomeNaOrdem`;
     `RN010_LimiteEsgotado_Recusa`; `RN010_EmViagem_Amplia50`; `RN010_Sabado_MesmoLimite`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-014** — Aplica o limite de hospedagem por diária
@@ -178,6 +187,7 @@ T-001 → T-002 ─┬─ T-003
   - **Aceite:** `RN012_CampoAusente_CitaOCampo`; `RN012_TipoOuDataInvalidos_Rejeita`;
     `RN012_InicioDepoisDoFim_Rejeita`; `RN012_IdVazio_Rejeita`; `RN012_IdRepetido_Rejeita`;
     `RN012_FornecedorVazio_Aceita`; `RN012_ListaVazia_Aceita`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-005** — Escreve o resultado em JSON
@@ -185,6 +195,7 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `Saida_TemTodosOsCamposDaSpec`; `Saida_StatusEMotivo_ComoNaSpec`;
     `Saida_AcentosLegiveis`
+  - **Status:** em andamento (onda 1, agente em worktree próprio)
   - **Commit:**
 
 - [ ] **T-016** — Comando `calcular`, códigos de saída e gravação segura
