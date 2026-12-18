@@ -89,14 +89,12 @@ T-001 → T-002 ─┬─ T-003
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN003_ValorNegativo_Ignorado`; `RN003_ValorZero_Ignorado`
   - **Commit:** e92d9eb
-- [ ] **T-007** — Recusa despesa fora do período
+- [x] **T-007** — Recusa despesa fora do período
   - **Atende:** RN-004, AMB-013, AMB-021
   - **Depende de:** T-002 · **paralela**
   - **Aceite:** `RN004_DatasLimite_Aceitas`; `RN004_ForaDoPeriodo_Recusada`;
     `RN004_Hospedagem_ValeACheckIn` (check-in em 30/07 passa; antes de `inicio` recusa)
-  - **Status:** em andamento (onda 1, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 561c00e
 - [ ] **T-008** — Recusa categoria fora da política
   - **Atende:** RN-005
   - **Depende de:** T-002 · **paralela**
