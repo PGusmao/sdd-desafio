@@ -191,15 +191,13 @@ T-001 → T-002 ─┬─ T-003
     repetida ou valor começando por `--` é uso incorreto (código 2). A spec e o DT-005 não dizem isso; registrar no
     README.
   - **Commit:** 4811531
-- [ ] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
+- [x] **T-017** — Teste de ponta a ponta com o arquivo de exemplo
   - **Atende:** spec seção 9
   - **Depende de:** T-016 · **paralela com T-019**
   - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` (14 itens, reembolsável R$ 815,43, com `em_viagem` e
     `limite_aplicado` de cada item); `Exemplo_Justificativas_D001eD002_TextoDaSpec` (seção 4.2);
     `Exemplo_DuasExecucoes_MesmaSaida`. Esperados copiados da spec, nunca da saída do sistema.
-  - **Status:** em andamento (onda 5, agente em worktree próprio)
-  - **Commit:**
-
+  - **Commit:** 523fea6
 - [ ] **T-019** — README (como rodar e testar) e `CLAUDE.md` apontando para o `plan.md`
   - **Atende:** entregáveis do desafio; spec seção 9
   - **Depende de:** T-016 · **paralela com T-017**
