@@ -10,6 +10,36 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-003 — Ponto médio do arredondamento (spec 1.2 → 1.3) · `2026-12-17`
+
+**Gatilho:** ao implementar a T-003, o Claude testou o código trocando o modo de arredondamento e
+só um caso quebrou. O exemplo da RN-001 (`33.335` → `33,34`) dá o mesmo resultado em "metade para
+cima" e em "metade para o centavo par", porque o dígito anterior é ímpar; quem distingue é
+`0.005`. Além disso, "metade para cima" não dizia o que acontece com negativos, e o código
+(e o `plan.md`) já arredondava afastando-se de zero. Era regra decidida no código, não na spec.
+Aceitei as duas correções.
+
+**O que mudou na spec:**
+
+| Regra | De | Para |
+|---|---|---|
+| RN-001, AMB-016 | "Metade para cima"; sem dizer nada sobre negativos | O meio centavo vai para o centavo de maior módulo, também nos negativos |
+| RN-001 (aceite) | `33.333` → 33,33 e `33.335` → 33,34 | Também `0.005` → 0,01 e `-45.005` → −45,01 |
+
+**Por quê:** a regra só estava testada por um exemplo que aceita duas implementações. O efeito dos
+negativos é pequeno: só aparece no `valor_solicitado` de um item `ignorado` (RN-003), que não entra
+nos totais. Mas a spec é quem decide, e não o código.
+
+**O que isso invalidou:** nada. O código da T-003 já se comportava assim; só faltava o teste do
+caso negativo (`-45.005`), acrescentado no commit `test(T-003)` desta mudança. O `plan.md` já
+dizia `AwayFromZero`.
+
+**Tasks afetadas:** T-003 (aceite com os dois casos novos). Nenhuma outra.
+
+**Custo:** 4 arquivos (`spec.md`, `DECISIONS.md`, `tasks.md` e o teste da T-003).
+
+---
+
 ## D-002 — Sete lacunas encontradas na revisão contra o exemplo (spec 1.1 → 1.2) · `2026-12-17`
 
 **Gatilho:** antes de implementar, pedi ao Claude para cruzar o `despesas-exemplo.json`, a política

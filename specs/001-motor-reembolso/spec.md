@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.2 · **Status:** rascunho · **Última alteração:** 2026-12-17
+**Versão:** 1.3 · **Status:** rascunho · **Última alteração:** 2026-12-17
 
 ---
 
@@ -180,9 +180,12 @@ Exemplos: `Limite diário de alimentação é R$ 90,00 (ampliado em 50% por viag
 
 ### RN-001 — Arredondamento
 
-**Regra:** todo valor é arredondado para centavos (metade para cima) antes de qualquer outra regra.
+**Regra:** todo valor é arredondado para centavos antes de qualquer outra regra. Quando o valor
+está exatamente no meio de dois centavos, arredonda-se para o de maior módulo (afastando-se de
+zero); isso vale também para valores negativos.
 **Origem:** não previsto na política (AMB-016)
-**Aceite:** `33.333` vira R$ 33,33; `33.335` vira R$ 33,34.
+**Aceite:** `33.333` vira R$ 33,33; `33.335` vira R$ 33,34; `0.005` vira R$ 0,01 (a regra "metade
+para o centavo par" daria R$ 0,00); `-45.005` vira R$ −45,01.
 
 ### RN-002 — Padronização de categoria
 
@@ -437,7 +440,8 @@ em AMB-020.
 
 **Texto original do RH:** a política não menciona arredondamento.
 **O que não está claro:** o que fazer com R$ 33,333 (`d-011`).
-**Decisão:** arredondar para centavos, metade para cima, antes das regras.
+**Decisão:** arredondar para centavos antes das regras; o meio centavo sobe em módulo, inclusive
+nos negativos (`-45.005` → `-45,01`).
 **Justificativa:** é a convenção comercial usual e não recusa despesa legítima.
 **Regra afetada:** RN-001 · _Decidida_
 
