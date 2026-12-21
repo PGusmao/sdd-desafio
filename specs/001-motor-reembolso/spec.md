@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 1.5 · **Status:** rascunho · **Última alteração:** 2026-12-17
+**Versão:** 2.0 · **Status:** rascunho · **Última alteração:** 2026-12-21
 
 ---
 
@@ -25,10 +25,11 @@ O sistema:
 - Não valida a nota fiscal em si (autenticidade, valor, emitente); confia no indicador informado.
 - Não guarda histórico: não detecta duplicata entre execuções ou entre períodos diferentes.
 - Não processa mais de um colaborador por solicitação.
-- Não converte moedas; todos os valores são em reais.
+- Não busca taxas de câmbio: converte só com a tabela informada (RN-014); os limites são sempre em reais.
 - Não abate estornos do total a pagar (ver AMB-015).
-- Não diferencia limites por cargo, centro de custo ou cidade.
-- Não considera calendário de fins de semana e feriados.
+- Não diferencia limites por cargo ou cidade; por centro de custo, sim (RN-013).
+- Não considera calendário de fins de semana e feriados; a taxa de um dia sem cotação vem da última cotação anterior da tabela (RN-014), sem consultar calendário.
+- Não tem a fila de aprovação de itens acima de R$ 500 (item C do envelope; D-008).
 
 ## 4. Entrada e saída
 
@@ -36,63 +37,103 @@ A solicitação é um arquivo no formato de `exemplos/despesas-exemplo.json`; o 
 arquivo JSON. O sistema é acionado por linha de comando:
 
 ```
-<comando> calcular --input despesas.json --output resultado.json
+<comando> calcular --input despesas.json --politica politica.json --cambio cambio.json --output resultado.json
 ```
+
+As quatro opções são obrigatórias. A política e o câmbio são lidos de fora do código (D-006); não há
+política embutida. Sem `--politica`, o sistema termina com código 2 e a mensagem `POLITICA_NAO_INFORMADA`;
+sem `--cambio`, com código 2 e `CAMBIO_NAO_INFORMADO`.
 
 ### 4.1 Entrada
 
-| Campo                        | Tipo              | Significado                                                     | Obrigatório |
-| ---------------------------- | ----------------- | --------------------------------------------------------------- | ----------- |
-| `colaborador.id`             | texto             | Identificador do colaborador                                    | sim         |
-| `colaborador.nome`           | texto             | Nome do colaborador                                             | sim         |
-| `colaborador.centro_custo`   | texto             | Centro de custo (informativo)                                   | sim         |
-| `periodo.competencia`        | texto `AAAA-MM`   | Rótulo da competência (informativo)                             | sim         |
-| `periodo.inicio`             | data `AAAA-MM-DD` | Primeiro dia aceito                                             | sim         |
-| `periodo.fim`                | data `AAAA-MM-DD` | Último dia aceito                                               | sim         |
-| `despesas`                   | lista             | Despesas lançadas; pode ser vazia                               | sim         |
-| `despesas[].id`              | texto             | Identificador, único na solicitação                             | sim         |
-| `despesas[].data`            | data `AAAA-MM-DD` | Data da despesa; na hospedagem, o check-in                      | sim         |
-| `despesas[].categoria`       | texto             | Categoria declarada                                             | sim         |
-| `despesas[].descricao`       | texto             | Descrição livre; na hospedagem, informa a quantidade de diárias | sim         |
-| `despesas[].fornecedor`      | texto             | Fornecedor                                                      | sim         |
-| `despesas[].valor`           | número            | Valor em reais                                                  | sim         |
-| `despesas[].tem_nota_fiscal` | verdadeiro/falso  | Há nota fiscal                                                  | sim         |
+| Campo                        | Tipo              | Significado                                                               | Obrigatório |
+| ---------------------------- | ----------------- | ------------------------------------------------------------------------- | ----------- |
+| `colaborador.id`             | texto             | Identificador do colaborador                                              | sim         |
+| `colaborador.nome`           | texto             | Nome do colaborador                                                       | sim         |
+| `colaborador.centro_custo`   | texto             | Centro de custo; escolhe a política aplicada (RN-013)                     | sim         |
+| `periodo.competencia`        | texto `AAAA-MM`   | Rótulo da competência (informativo)                                       | sim         |
+| `periodo.inicio`             | data `AAAA-MM-DD` | Primeiro dia aceito                                                       | sim         |
+| `periodo.fim`                | data `AAAA-MM-DD` | Último dia aceito                                                         | sim         |
+| `despesas`                   | lista             | Despesas lançadas; pode ser vazia                                         | sim         |
+| `despesas[].id`              | texto             | Identificador, único na solicitação                                       | sim         |
+| `despesas[].data`            | data `AAAA-MM-DD` | Data da despesa; na hospedagem, o check-in                                | sim         |
+| `despesas[].categoria`       | texto             | Categoria declarada                                                       | sim         |
+| `despesas[].descricao`       | texto             | Descrição livre; na hospedagem, informa a quantidade de diárias           | sim         |
+| `despesas[].fornecedor`      | texto             | Fornecedor                                                                | sim         |
+| `despesas[].valor`           | número            | Valor na moeda da despesa                                                 | sim         |
+| `despesas[].moeda`           | texto             | Moeda do `valor`, código ISO 4217 de três letras; ausente ou nulo = `BRL` | não         |
+| `despesas[].tem_nota_fiscal` | verdadeiro/falso  | Há nota fiscal                                                            | sim         |
 
 Campos não listados são ignorados.
 
+### 4.1.1 Arquivo de política (`--politica`)
+
+| Campo                              | Tipo   | Significado                                                                                            |
+| ---------------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| `versao`                           | texto  | Rótulo da política; vai para a saída                                                                   |
+| `vigencia`                         | data   | Primeiro dia em que a política vale (RN-015)                                                           |
+| `moeda_base`                       | texto  | Deve ser `BRL`                                                                                         |
+| `padrao`                           | objeto | Limites por categoria, para quem não tem entrada própria                                               |
+| `centros_custo`                    | objeto | Para cada centro de custo, os limites por categoria dele                                               |
+| `<categoria>.limite`               | número | Limite em BRL; `0` = categoria não reembolsável (RN-005)                                               |
+| `<categoria>.periodicidade`        | texto  | `dia` (soma do dia, RN-010) ou `diaria` (por diária, RN-011; só para `hospedagem`, que exige `diaria`) |
+| `<categoria>.observacao`           | texto  | Opcional; ignorado                                                                                     |
+| `nota_fiscal_obrigatoria_acima_de` | número | Piso da nota fiscal em BRL (RN-007)                                                                    |
+| `acrescimo_em_viagem_percentual`   | número | Acréscimo dos limites diários em viagem (RN-010)                                                       |
+
+Os nomes das categorias são os já padronizados (RN-002). Campos não listados são ignorados.
+
+### 4.1.2 Arquivo de câmbio (`--cambio`)
+
+| Campo        | Tipo   | Significado                                                                 |
+| ------------ | ------ | --------------------------------------------------------------------------- |
+| `moeda_base` | texto  | Deve ser `BRL`                                                              |
+| `taxas`      | objeto | Para cada data `AAAA-MM-DD`, um objeto `{ "<moeda>": <reais por unidade> }` |
+
+A taxa é em reais por unidade da moeda e deve ser maior que zero. Campos não listados (`fonte`,
+`observacao`) são ignorados. A tabela não tem data para todo dia: só as dos dias de cotação (RN-014).
+
 ### 4.2 Saída
 
-| Campo                             | Tipo             | Significado                                                                                                                      |
-| --------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `colaborador`, `periodo`          | objeto           | Copiados da entrada                                                                                                              |
-| `resumo.total_solicitado`         | número           | Soma dos valores (arredondados) dos itens não `ignorado`                                                                         |
-| `resumo.total_reembolsavel`       | número           | Soma de `valor_reembolsavel`                                                                                                     |
-| `resumo.total_nao_reembolsavel`   | número           | `total_solicitado` − `total_reembolsavel`                                                                                        |
-| `itens`                           | lista            | Um resultado por despesa, na ordem da entrada                                                                                    |
-| `itens[].id`, `data`, `categoria` | texto            | Identificam a despesa; `categoria` já padronizada (RN-002)                                                                       |
-| `itens[].valor_solicitado`        | número           | Valor arredondado (RN-001)                                                                                                       |
-| `itens[].valor_reembolsavel`      | número           | Quanto será reembolsado                                                                                                          |
-| `itens[].status`                  | texto            | `aprovado`, `parcial`, `recusado` ou `ignorado`                                                                                  |
-| `itens[].motivo`                  | texto            | Código do motivo (tabela abaixo)                                                                                                 |
-| `itens[].justificativa`           | texto            | Frase montada pelo modelo do `motivo` (seção 4.3)                                                                                |
-| `itens[].em_viagem`               | verdadeiro/falso | A data do item é dia de viagem (RN-009), seja qual for o `status`                                                                |
-| `itens[].limite_aplicado`         | número ou nulo   | Limite usado: o do dia (alimentação, transporte) ou R$ 250,00 × diárias (hospedagem); nulo se o item não chegou à fase de limite |
+| Campo                             | Tipo             | Significado                                                                                                                                                                                                                                                                                                                                                     |
+| --------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colaborador`, `periodo`          | objeto           | Copiados da entrada                                                                                                                                                                                                                                                                                                                                             |
+| `politica`                        | objeto           | A política aplicada (RN-013): `versao`, `vigencia`, `centro_custo` (como informado), `origem` (`centro_custo` se ele tem entrada na tabela, senão `padrao`), `nota_fiscal_acima_de`, `acrescimo_em_viagem_percentual` e `limites`, lista por categoria, em ordem alfabética, com `categoria`, `limite`, `periodicidade` e `origem` (`centro_custo` ou `padrao`) |
+| `resumo.total_solicitado`         | número           | Soma dos `valor_solicitado` dos itens não `ignorado` e com valor em BRL (`MOEDA_SEM_TAXA` fica de fora)                                                                                                                                                                                                                                                         |
+| `resumo.total_reembolsavel`       | número           | Soma de `valor_reembolsavel`                                                                                                                                                                                                                                                                                                                                    |
+| `resumo.total_nao_reembolsavel`   | número           | `total_solicitado` − `total_reembolsavel`                                                                                                                                                                                                                                                                                                                       |
+| `itens`                           | lista            | Um resultado por despesa, na ordem da entrada                                                                                                                                                                                                                                                                                                                   |
+| `itens[].id`, `data`, `categoria` | texto            | Identificam a despesa; `categoria` já padronizada (RN-002)                                                                                                                                                                                                                                                                                                      |
+| `itens[].moeda`                   | texto            | Moeda da despesa em maiúsculas; `BRL` quando ausente na entrada                                                                                                                                                                                                                                                                                                 |
+| `itens[].valor_original`          | número           | `valor` da entrada, arredondado (RN-001), na moeda da despesa                                                                                                                                                                                                                                                                                                   |
+| `itens[].taxa_cambio`             | número ou nulo   | Reais por unidade usados na conversão; nulo em BRL e em `MOEDA_SEM_TAXA`                                                                                                                                                                                                                                                                                        |
+| `itens[].data_taxa`               | data ou nulo     | Data da cotação usada (pode ser anterior à da despesa, RN-014); nulo em BRL e em `MOEDA_SEM_TAXA`                                                                                                                                                                                                                                                               |
+| `itens[].valor_solicitado`        | número ou nulo   | Valor em BRL, arredondado (RN-001, RN-014); nulo em `MOEDA_SEM_TAXA`                                                                                                                                                                                                                                                                                            |
+| `itens[].valor_reembolsavel`      | número           | Quanto será reembolsado                                                                                                                                                                                                                                                                                                                                         |
+| `itens[].status`                  | texto            | `aprovado`, `parcial`, `recusado` ou `ignorado`                                                                                                                                                                                                                                                                                                                 |
+| `itens[].motivo`                  | texto            | Código do motivo (tabela abaixo)                                                                                                                                                                                                                                                                                                                                |
+| `itens[].justificativa`           | texto            | Frase montada pelo modelo do `motivo` (seção 4.3)                                                                                                                                                                                                                                                                                                               |
+| `itens[].em_viagem`               | verdadeiro/falso | A data do item é dia de viagem (RN-009), seja qual for o `status`                                                                                                                                                                                                                                                                                               |
+| `itens[].limite_aplicado`         | número ou nulo   | Limite usado: o do dia (já ampliado em viagem) ou o da diária × diárias (hospedagem); nulo se o item não chegou à fase de limite                                                                                                                                                                                                                                |
 
 Valores monetários têm no máximo duas casas decimais.
 
-| `motivo`                     | `status`   | Quando                                                         |
-| ---------------------------- | ---------- | -------------------------------------------------------------- |
-| `DENTRO_DO_LIMITE`           | `aprovado` | Pago integralmente                                             |
-| `LIMITE_EXCEDIDO`            | `parcial`  | Pago só o que cabia no limite                                  |
-| `LIMITE_ESGOTADO`            | `recusado` | O limite do dia já foi consumido por itens anteriores          |
-| `SEM_NOTA_FISCAL`            | `recusado` | Exigia nota e não tem                                          |
-| `DUPLICATA`                  | `recusado` | Cópia de outra despesa; a justificativa cita o `id` da mantida |
-| `CATEGORIA_NAO_REEMBOLSAVEL` | `recusado` | Categoria fora da política                                     |
-| `FORA_DO_PERIODO`            | `recusado` | Data fora do período                                           |
-| `VALOR_NAO_POSITIVO`         | `ignorado` | Valor zero ou negativo                                         |
-| `DIARIAS_INVALIDAS`          | `recusado` | Hospedagem cuja descrição só traz diárias inválidas (RN-008)   |
+| `motivo`                              | `status`   | Quando                                                         |
+| ------------------------------------- | ---------- | -------------------------------------------------------------- |
+| `DENTRO_DO_LIMITE`                    | `aprovado` | Pago integralmente                                             |
+| `LIMITE_EXCEDIDO`                     | `parcial`  | Pago só o que cabia no limite                                  |
+| `LIMITE_ESGOTADO`                     | `recusado` | O limite do dia já foi consumido por itens anteriores          |
+| `SEM_NOTA_FISCAL`                     | `recusado` | Exigia nota e não tem                                          |
+| `DUPLICATA`                           | `recusado` | Cópia de outra despesa; a justificativa cita o `id` da mantida |
+| `CATEGORIA_NAO_REEMBOLSAVEL`          | `recusado` | Categoria fora da política aplicada ou com limite zero         |
+| `FORA_DO_PERIODO`                     | `recusado` | Data fora do período                                           |
+| `VALOR_NAO_POSITIVO`                  | `ignorado` | Valor zero ou negativo                                         |
+| `DIARIAS_INVALIDAS`                   | `recusado` | Hospedagem cuja descrição só traz diárias inválidas (RN-008)   |
+| `MOEDA_SEM_TAXA`                      | `recusado` | Sem cotação da moeda na data nem antes (RN-014)                |
+| `LANCAMENTO_FORA_DA_POLITICA_VIGENTE` | `recusado` | Data anterior à vigência da política (RN-015)                  |
 
-Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, apenas):
+Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, apenas, com a política `exemplos/politica-v3.json`,
+que não tem entrada para `CC-ENG-PLATAFORMA` e por isso aplica o `padrao`):
 
 ```json
 {
@@ -106,6 +147,19 @@ Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, apenas):
     "inicio": "2026-07-01",
     "fim": "2026-07-31"
   },
+  "politica": {
+    "versao": "v3",
+    "vigencia": "2026-01-01",
+    "centro_custo": "CC-ENG-PLATAFORMA",
+    "origem": "padrao",
+    "nota_fiscal_acima_de": 100.0,
+    "acrescimo_em_viagem_percentual": 50.0,
+    "limites": [
+      { "categoria": "alimentacao", "limite": 60.0, "periodicidade": "dia", "origem": "padrao" },
+      { "categoria": "hospedagem", "limite": 250.0, "periodicidade": "diaria", "origem": "padrao" },
+      { "categoria": "transporte_urbano", "limite": 80.0, "periodicidade": "dia", "origem": "padrao" }
+    ]
+  },
   "resumo": {
     "total_solicitado": 110.5,
     "total_reembolsavel": 60.0,
@@ -116,6 +170,10 @@ Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, apenas):
       "id": "d-001",
       "data": "2026-07-03",
       "categoria": "alimentacao",
+      "moeda": "BRL",
+      "valor_original": 72.5,
+      "taxa_cambio": null,
+      "data_taxa": null,
       "valor_solicitado": 72.5,
       "valor_reembolsavel": 60.0,
       "status": "parcial",
@@ -128,6 +186,10 @@ Exemplo (despesas `d-001` e `d-002` do arquivo de exemplo, apenas):
       "id": "d-002",
       "data": "2026-07-03",
       "categoria": "alimentacao",
+      "moeda": "BRL",
+      "valor_original": 38.0,
+      "taxa_cambio": null,
+      "data_taxa": null,
       "valor_solicitado": 38.0,
       "valor_reembolsavel": 0.0,
       "status": "recusado",
@@ -146,33 +208,37 @@ A `justificativa` é sempre o modelo do `motivo` abaixo, com os campos entre cha
 mais nenhum texto. O texto é exato: dois itens com o mesmo `motivo` e os mesmos números têm a
 mesma justificativa.
 
-| Campo                         | Como é escrito                                                                                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `{valor}`, `{limite}`         | Dinheiro: `R$ 1.250,00` (ponto nos milhares, vírgula nos centavos, sempre duas casas); negativo: `-R$ 45,00`         |
-| `{excedente}`                 | Dinheiro: `valor_solicitado` − `valor_reembolsavel`                                                                  |
-| `{restante}`                  | Dinheiro: limite do dia menos o que os itens anteriores já consumiram                                                |
-| `{rotulo}`                    | `alimentação` ou `transporte urbano`                                                                                 |
-| `{limite_txt}`                | `{limite}`; em viagem, `{limite} (ampliado em 50% por viagem)`                                                       |
-| `{diarias}`                   | `1 diária` ou `N diárias` (RN-008)                                                                                   |
-| `{ids}`                       | `id` dos itens que consumiram o limite do dia, na ordem da entrada: `d-001`, `d-001 e d-002`, `d-001, d-002 e d-003` |
-| `{id_mantida}`                | `id` da despesa mantida entre as duplicatas (RN-006)                                                                 |
-| `{categoria}`                 | Categoria já padronizada do item (RN-002)                                                                            |
-| `{data}`, `{inicio}`, `{fim}` | Data no formato `dd/mm/aaaa`                                                                                         |
+| Campo                                              | Como é escrito                                                                                                               |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `{valor}`, `{limite}`, `{limite_diaria}`, `{piso}` | Dinheiro: `R$ 1.250,00` (ponto nos milhares, vírgula nos centavos, sempre duas casas); negativo: `-R$ 45,00`                 |
+| `{excedente}`                                      | Dinheiro: `valor_solicitado` − `valor_reembolsavel`                                                                          |
+| `{restante}`                                       | Dinheiro: limite do dia menos o que os itens anteriores já consumiram                                                        |
+| `{rotulo}`                                         | `alimentação`, `transporte urbano` ou `representação`; outra categoria: o nome com `_` trocado por espaço                    |
+| `{limite_txt}`                                     | `{limite}`; em viagem, `{limite} (ampliado em {percentual}% por viagem)`, com o `acrescimo_em_viagem_percentual` da política |
+| `{diarias}`                                        | `1 diária` ou `N diárias` (RN-008)                                                                                           |
+| `{ids}`                                            | `id` dos itens que consumiram o limite do dia, na ordem da entrada: `d-001`, `d-001 e d-002`, `d-001, d-002 e d-003`         |
+| `{id_mantida}`                                     | `id` da despesa mantida entre as duplicatas (RN-006)                                                                         |
+| `{categoria}`                                      | Categoria já padronizada do item (RN-002)                                                                                    |
+| `{data}`, `{inicio}`, `{fim}`, `{vigencia}`        | Data no formato `dd/mm/aaaa`                                                                                                 |
+| `{moeda}`                                          | Código da moeda em maiúsculas, como em `itens[].moeda`                                                                       |
 
-| `motivo`                     | Categoria                                                                             | Modelo                                                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `DENTRO_DO_LIMITE`           | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt}; valor dentro do limite.`                                           |
-| `DENTRO_DO_LIMITE`           | hospedagem                                                                            | `Limite de hospedagem é {limite} ({diarias} × R$ 250,00); valor dentro do limite.`                            |
-| `LIMITE_EXCEDIDO`            | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt}; excedente de {excedente} cortado.`                                 |
-| `LIMITE_EXCEDIDO`            | alimentação, transporte, quando itens anteriores do dia já consumiram parte do limite | `Limite diário de {rotulo} é {limite_txt}; restavam {restante} após {ids}; excedente de {excedente} cortado.` |
-| `LIMITE_EXCEDIDO`            | hospedagem                                                                            | `Limite de hospedagem é {limite} ({diarias} × R$ 250,00); excedente de {excedente} cortado.`                  |
-| `LIMITE_ESGOTADO`            | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt} e já foi consumido por {ids}.`                                      |
-| `SEM_NOTA_FISCAL`            | todas                                                                                 | `Despesa de {valor} excede R$ 100,00 e exige nota fiscal, que não foi informada.`                             |
-| `DIARIAS_INVALIDAS`          | hospedagem                                                                            | `Quantidade de diárias inválida na descrição; hospedagem recusada.`                                           |
-| `DUPLICATA`                  | todas                                                                                 | `Duplicata de {id_mantida}: mesma data, categoria, fornecedor e valor.`                                       |
-| `CATEGORIA_NAO_REEMBOLSAVEL` | todas                                                                                 | `Categoria '{categoria}' não é coberta pela política de reembolso.`                                           |
-| `FORA_DO_PERIODO`            | todas                                                                                 | `Data {data} fora do período de {inicio} a {fim}.`                                                            |
-| `VALOR_NAO_POSITIVO`         | todas                                                                                 | `Valor de {valor} não é positivo; despesa ignorada.`                                                          |
+| `motivo`                              | Categoria                                                                             | Modelo                                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `DENTRO_DO_LIMITE`                    | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt}; valor dentro do limite.`                                           |
+| `DENTRO_DO_LIMITE`                    | hospedagem                                                                            | `Limite de hospedagem é {limite} ({diarias} × {limite_diaria}); valor dentro do limite.`                      |
+| `LIMITE_EXCEDIDO`                     | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt}; excedente de {excedente} cortado.`                                 |
+| `LIMITE_EXCEDIDO`                     | alimentação, transporte, quando itens anteriores do dia já consumiram parte do limite | `Limite diário de {rotulo} é {limite_txt}; restavam {restante} após {ids}; excedente de {excedente} cortado.` |
+| `LIMITE_EXCEDIDO`                     | hospedagem                                                                            | `Limite de hospedagem é {limite} ({diarias} × {limite_diaria}); excedente de {excedente} cortado.`            |
+| `LIMITE_ESGOTADO`                     | alimentação, transporte                                                               | `Limite diário de {rotulo} é {limite_txt} e já foi consumido por {ids}.`                                      |
+| `SEM_NOTA_FISCAL`                     | todas                                                                                 | `Despesa de {valor} excede {piso} e exige nota fiscal, que não foi informada.`                                |
+| `DIARIAS_INVALIDAS`                   | hospedagem                                                                            | `Quantidade de diárias inválida na descrição; hospedagem recusada.`                                           |
+| `DUPLICATA`                           | todas                                                                                 | `Duplicata de {id_mantida}: mesma data, categoria, fornecedor e valor.`                                       |
+| `CATEGORIA_NAO_REEMBOLSAVEL`          | categoria fora da política aplicada                                                   | `Categoria '{categoria}' não é coberta pela política de reembolso.`                                           |
+| `CATEGORIA_NAO_REEMBOLSAVEL`          | categoria com limite zero na política aplicada                                        | `Categoria '{categoria}' tem limite zero na política aplicada; não é reembolsável.`                           |
+| `MOEDA_SEM_TAXA`                      | todas                                                                                 | `Sem taxa de câmbio para {moeda} em {data} ou em data anterior; despesa recusada.`                            |
+| `LANCAMENTO_FORA_DA_POLITICA_VIGENTE` | todas                                                                                 | `Data {data} anterior à vigência da política ({vigencia}); despesa recusada.`                                 |
+| `FORA_DO_PERIODO`                     | todas                                                                                 | `Data {data} fora do período de {inicio} a {fim}.`                                                            |
+| `VALOR_NAO_POSITIVO`                  | todas                                                                                 | `Valor de {valor} não é positivo; despesa ignorada.`                                                          |
 
 Exemplos: `Limite diário de alimentação é R$ 90,00 (ampliado em 50% por viagem); valor dentro do limite.` ·
 `Limite diário de alimentação é R$ 60,00; restavam R$ 20,00 após d-020; excedente de R$ 10,00 cortado.` ·
@@ -184,10 +250,11 @@ Exemplos: `Limite diário de alimentação é R$ 90,00 (ampliado em 50% por viag
 
 **Regra:** todo valor é arredondado para centavos antes de qualquer outra regra. Quando o valor
 está exatamente no meio de dois centavos, arredonda-se para o de maior módulo (afastando-se de
-zero); isso vale também para valores negativos.
+zero); isso vale também para valores negativos. O valor convertido de moeda estrangeira (RN-014) é
+arredondado do mesmo modo, uma só vez, sobre o produto exato do valor pela taxa.
 **Origem:** não previsto na política (AMB-016)
 **Aceite:** `33.333` vira R$ 33,33; `33.335` vira R$ 33,34; `0.005` vira R$ 0,01 (a regra "metade
-para o centavo par" daria R$ 0,00); `-45.005` vira R$ −45,01.
+para o centavo par" daria R$ 0,00); `-45.005` vira R$ −45,01; 0,01 USD × 5,50 = 0,055 vira R$ 0,06; 22,00 EUR × 5,93 vira R$ 130,46.
 
 ### RN-002 — Padronização de categoria
 
@@ -204,7 +271,7 @@ A mesma padronização é usada para comparar fornecedores (RN-006).
 
 ### RN-003 — Valor não positivo
 
-**Regra:** despesa com valor zero ou negativo é `ignorado`, paga R$ 0,00, não altera totais nem
+**Regra:** despesa com valor (em BRL, já convertido) zero ou negativo é `ignorado`, paga R$ 0,00, não altera totais nem
 o reembolso de outros itens.
 **Origem:** não previsto na política (AMB-015)
 **Aceite:** `d-009` (R$ −45,00) sai `ignorado` e os totais são iguais aos de uma entrada sem ela.
@@ -220,15 +287,19 @@ check-in em 30/07 e 5 diárias, num período que termina em 31/07, é avaliada p
 
 ### RN-005 — Categoria fora da política
 
-**Regra:** categoria diferente das três da política é recusada integralmente.
-**Origem:** política do RH, item 9
-**Aceite:** `d-005` (`coworking`, R$ 89,00) paga R$ 0,00.
+**Regra:** categoria que não é da política aplicada (RN-013), ou que tem nela limite 0,00, é recusada
+integralmente (`CATEGORIA_NAO_REEMBOLSAVEL`, `recusado`, nunca `parcial`). A hospedagem recusada por limite
+zero ainda comprova viagem (RN-009).
+**Origem:** política do RH, item 9; política v4, observações do financeiro (AMB-026)
+**Aceite:** `d-005` (`coworking`, R$ 89,00) paga R$ 0,00; hospedagem em `CC-ENG-PLATAFORMA` (limite 0,00)
+sai `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`, e seus dias são de viagem; `representacao` em centro de custo
+que não a define (f-003) é recusada.
 
 ### RN-006 — Duplicatas
 
 **Regra:** são duplicatas as despesas com mesma data, mesma categoria padronizada e mesmo
 fornecedor, ambos padronizados como na RN-002 (a comparação não altera o texto do fornecedor), e
-mesmo valor arredondado. Mantém-se uma: a primeira na ordem da entrada que tenha nota fiscal ou,
+mesma moeda e mesmo valor original arredondado (RN-001; AMB-030). Mantém-se uma: a primeira na ordem da entrada que tenha nota fiscal ou,
 se nenhuma tiver, a primeira. As demais são recusadas. A descrição não é comparada para decidir
 se são cópias.
 
@@ -237,20 +308,21 @@ primeira cópia com quantidade válida e nota fiscal; se nenhuma tiver nota, a p
 quantidade válida; se nenhuma cópia tiver quantidade válida, vale a regra do parágrafo anterior.
 A mantida é avaliada como tendo nota fiscal se qualquer cópia do grupo a tiver: a nota de uma
 cópia recusada passa para a mantida, que conserva as diárias, o valor e o limite próprios.
-**Origem:** política do RH, item 8 (AMB-011, AMB-012, AMB-024)
+**Origem:** política do RH, item 8 (AMB-011, AMB-012, AMB-024, AMB-030)
 **Aceite:** `d-006` é paga (R$ 54,90); `d-007` é recusada citando `d-006`; duas despesas iguais,
 uma com `ALIMENTACAO` e outra com `alimentacao`, ou com fornecedor `Bistro Central` e
-`bistro-central`, também são duplicatas. Duas hospedagens iguais em data, fornecedor e valor,
+`bistro-central`, também são duplicatas; 10,00 EUR e 10,00 USD no mesmo dia, categoria e fornecedor não são. Duas hospedagens iguais em data, fornecedor e valor,
 a primeira com nota e `0 diarias`, a segunda sem nota e `2 pernoites`: a segunda é mantida e
 avaliada com nota, e a primeira é recusada como duplicata citando a segunda.
 
 ### RN-007 — Nota fiscal
 
-**Regra:** despesa com valor **maior que** R$ 100,00 e sem nota fiscal é recusada integralmente.
-O valor considerado é o da despesa individual, não a soma do dia. Os 50% de viagem não alteram
-este piso. Numa hospedagem duplicada vale a nota de qualquer cópia (RN-006).
-**Origem:** política do RH, item 5 (AMB-004, AMB-005)
-**Aceite:** sem nota, R$ 100,00 (`d-003`) segue para o limite; R$ 100,01 (`d-004`) paga R$ 0,00.
+**Regra:** despesa com valor em BRL **maior que** o piso da política (`nota_fiscal_obrigatoria_acima_de`,
+R$ 100,00 na v4) e sem nota fiscal é recusada integralmente. O valor considerado é o da despesa
+individual, já convertido (RN-014), não a soma do dia. O acréscimo de viagem não altera este piso. Numa hospedagem duplicada vale a nota de qualquer cópia (RN-006).
+**Origem:** política do RH, item 5 (AMB-004, AMB-005, AMB-030)
+**Aceite:** sem nota, R$ 100,00 (`d-003`) segue para o limite; R$ 100,01 (`d-004`) paga R$ 0,00; 40,00 USD
+sem nota, que valem R$ 220,00 a 5,50 (e-005), são recusados.
 
 ### RN-008 — Quantidade de diárias
 
@@ -303,40 +375,93 @@ sobram. Havendo ocorrências e nenhuma valendo, a quantidade é inválida: a hos
 ### RN-009 — Dias de viagem
 
 **Regra:** uma hospedagem com data D e N diárias torna dias de viagem as datas de D até D+N,
-inclusive (check-in ao check-out). Só comprova viagem a hospedagem com valor positivo, data
-dentro do período e quantidade de diárias válida (RN-008); a falta de nota fiscal impede o
+inclusive (check-in ao check-out). Só comprova viagem a hospedagem com valor positivo (em BRL, RN-014), data
+dentro do período e da vigência da política (RN-015) e quantidade de diárias válida (RN-008); a falta de nota fiscal impede o
 pagamento, mas não a comprovação. Entre hospedagens duplicadas, só a mantida (RN-006) comprova
 viagem, com a quantidade de diárias dela.
-**Origem:** política do RH, item 6 (AMB-006, AMB-007, AMB-009, AMB-018, AMB-023)
+**Origem:** política do RH, item 6 (AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-034)
 **Aceite:** `d-010` (14/07, 2 diárias) torna 14, 15 e 16/07 dias de viagem; 17/07 não é.
 
-### RN-010 — Limites de alimentação e transporte
+### RN-010 — Limites diários
 
-**Regra:** o limite é por data e por categoria, somando todas as despesas daquele dia:
-alimentação R$ 60,00 (R$ 90,00 em viagem); transporte urbano R$ 80,00 (R$ 120,00 em viagem).
-O limite é consumido na ordem da entrada: paga-se cada item até o que resta; o excedente é
+**Regra:** nas categorias de periodicidade `dia` da política aplicada (RN-013), o limite é por data e por
+categoria, somando todas as despesas daquele dia. Em dia de viagem (RN-009), o limite de `alimentacao` e de
+`transporte_urbano` é ampliado pelo `acrescimo_em_viagem_percentual` da política (50% na v4: R$ 60,00 viram
+R$ 90,00); as demais categorias, como `representacao`, **não** são ampliadas (AMB-027). O limite é consumido na ordem da entrada: paga-se cada item até o que resta; o excedente é
 cortado. Itens recusados ou ignorados por outra regra não consomem limite.
-**Origem:** política do RH, itens 1, 2, 4 e 6 (AMB-001, AMB-002, AMB-003, AMB-008)
-**Aceite:** em 03/07, `d-001` (R$ 72,50) paga R$ 60,00 e `d-002` (R$ 38,00) paga R$ 0,00.
+**Origem:** política do RH, itens 1, 2, 4 e 6; política v4 (AMB-001, AMB-002, AMB-003, AMB-008, AMB-027)
+**Aceite:** com o `padrao`, em 03/07, `d-001` (R$ 72,50) paga R$ 60,00 e `d-002` (R$ 38,00) paga R$ 0,00;
+em `CC-COMERCIAL`, alimentação de R$ 95,00 em dia de viagem paga R$ 95,00 (limite R$ 135,00) e
+representação de R$ 340,00 paga R$ 300,00.
 
 ### RN-011 — Limite de hospedagem
 
-**Regra:** cada despesa de hospedagem tem limite de R$ 250,00 × quantidade de diárias (RN-008);
-o excedente é cortado. A viagem **não** amplia este limite. Despesas de hospedagem não dividem
-limite entre si. O `limite_aplicado` do item é o limite total, R$ 250,00 × diárias.
-**Origem:** política do RH, itens 3 e 4 (AMB-003, AMB-008, AMB-010, AMB-021)
-**Aceite:** `d-010` (R$ 480,00, 2 diárias) paga R$ 480,00 e tem `limite_aplicado` R$ 500,00;
+**Regra:** cada despesa de hospedagem tem limite igual ao limite da diária da política aplicada
+(RN-013; R$ 250,00 no `padrao`) × quantidade de diárias (RN-008); o excedente é cortado. A viagem **não**
+amplia este limite. Despesas de hospedagem não dividem limite entre si. O `limite_aplicado` do item é o
+limite total, limite da diária × diárias.
+**Origem:** política do RH, itens 3 e 4; política v4 (AMB-003, AMB-008, AMB-010, AMB-021)
+**Aceite:** com o `padrao`, `d-010` (R$ 480,00, 2 diárias) paga R$ 480,00 e tem `limite_aplicado` R$ 500,00;
 R$ 600,00 com 2 diárias paga R$ 500,00; check-in em 30/07, 5 diárias e R$ 1.250,00 com nota,
-num período que termina em 31/07, paga R$ 1.250,00.
+num período que termina em 31/07, paga R$ 1.250,00; em `CC-COMERCIAL`, R$ 1.200,00 com 3 noites (e-007)
+paga R$ 1.200,00 e tem `limite_aplicado` R$ 1.200,00.
 
 ### RN-012 — Solicitação inválida
 
 **Regra:** se faltar campo obrigatório, houver tipo ou data inválidos, `inicio` posterior a
-`fim`, `id` de despesa vazio (ou só com espaços) ou repetido, nada é calculado: o sistema informa o problema, termina com
-falha e não grava o resultado. Os demais campos de texto podem ser vazios.
-**Origem:** não previsto na política
+`fim`, `id` de despesa vazio (ou só com espaços) ou repetido, ou `moeda` presente mas vazia ou que não seja de três
+letras (nula vale `BRL`, AMB-033), nada é calculado: o sistema informa o problema, termina com falha
+(código 1) e não grava o resultado. Os demais campos de texto podem ser vazios.
+
+O mesmo vale para os arquivos de política e de câmbio (seção 4.1): ilegíveis; campo obrigatório ausente; tipo
+ou data inválidos; `moeda_base` diferente de `BRL`; limite negativo; periodicidade que não seja `dia`, ou que
+não seja `diaria` na hospedagem; piso, acréscimo negativo ou taxa menor ou igual a zero. Falta de `--politica`
+ou de `--cambio` é uso incorreto: código 2 e as mensagens `POLITICA_NAO_INFORMADA` e `CAMBIO_NAO_INFORMADO`
+(AMB-031).
+**Origem:** não previsto na política; envelope, item A (AMB-031, AMB-033)
 **Aceite:** entrada com uma despesa sem `valor` não gera resultado e a mensagem cita o campo;
-despesa com `id: ""` também rejeita; com `fornecedor: ""` é processada.
+despesa com `id: ""` também rejeita; com `fornecedor: ""` é processada; `moeda: ""` e `moeda: "EURO"`
+rejeitam; `moeda` ausente ou nula vale `BRL`; política com limite negativo rejeita; sem `--politica`, código 2
+e `POLITICA_NAO_INFORMADA`.
+
+### RN-013 — Política aplicada
+
+**Regra:** a política aplicada à solicitação é montada categoria a categoria a partir do arquivo de política.
+Para cada categoria, vale a entrada do centro de custo do colaborador, se a tabela dele a traz; senão, a do
+`padrao`; se nenhuma das duas a traz, a categoria não é da política (RN-005). Centro de custo sem entrada na
+tabela usa só o `padrao`. O centro de custo é comparado como texto padronizado (RN-002); a saída traz o nome
+como foi informado. Limite 0,00 torna a categoria não reembolsável (RN-005). O piso da nota fiscal e o
+acréscimo de viagem são os do arquivo, iguais para todos. A saída informa a política aplicada: versão,
+vigência, centro de custo, origem e, por categoria, o limite, a periodicidade e de onde veio (seção 4.2).
+**Origem:** envelope, item A (AMB-025)
+**Aceite:** `CC-COMERCIAL` tem alimentação R$ 90,00 e `representacao` R$ 300,00, ambas com origem
+`centro_custo`; `CC-SUPORTE-N2`, sem entrada, tem alimentação R$ 60,00 (`padrao`) e não tem `representacao`;
+`CC-ADM` tem alimentação R$ 45,00 (`centro_custo`) e hospedagem R$ 250,00 (`padrao`); `cc-comercial` é o mesmo
+centro de custo que `CC-COMERCIAL`.
+
+### RN-014 — Moeda e câmbio
+
+**Regra:** despesa com `moeda` diferente de `BRL` (ausente ou nula vale `BRL`; maiúsculas e minúsculas não
+importam) é convertida para reais antes de qualquer outra regra: valor × taxa da moeda na data da despesa
+(na hospedagem, a do check-in, uma só para todas as diárias). A taxa é a da tabela de câmbio no próprio dia,
+se há cotação dessa moeda nele; senão, a do dia anterior mais próximo que tenha cotação dela. Sem cotação
+nem no dia nem antes (inclusive moeda que não está na tabela), o item é recusado (`MOEDA_SEM_TAXA`), com
+`valor_solicitado` nulo, e não entra nos totais. Todas as regras seguintes e a saída usam o valor em BRL; a
+saída traz também a moeda, o valor original, a taxa e a data dela (seção 4.2). Despesa em `BRL` não é
+convertida.
+**Origem:** envelope, item B (AMB-028, AMB-029, AMB-030)
+**Aceite:** 22,00 EUR em 14/07 (taxa 5,93 do próprio dia) valem R$ 130,46; 30,00 EUR em 18/07, sábado sem
+cotação, usam a de 17/07 (5,96) e valem R$ 178,80, com `data_taxa` 2026-07-17; 55,00 GBP (moeda fora da
+tabela) saem `recusado`, `MOEDA_SEM_TAXA`; 10,00 USD em 10/07, antes da primeira cotação, também.
+
+### RN-015 — Vigência da política
+
+**Regra:** a política tem uma data de `vigencia`. Despesa com data anterior a ela (na hospedagem, a do
+check-in) é recusada integralmente (`LANCAMENTO_FORA_DA_POLITICA_VIGENTE`); com data igual ou posterior, é
+processada pelas regras normais. Não há data de fim. Hospedagem recusada por esta regra não comprova viagem.
+**Origem:** envelope, item A (AMB-032)
+**Aceite:** com vigência em 01/07 e período de 01/06 a 31/07, despesa de 30/06 é recusada e a de 01/07 é
+processada.
 
 ---
 
@@ -580,49 +705,167 @@ nota e o outro tem a quantidade de diárias. Juntá-los dá o registro completo 
 colaborador perder uma despesa comprovada por causa da ordem de lançamento.
 **Regra afetada:** RN-006, RN-007, RN-009 · _Decidida_
 
+### AMB-025 — Qual política vale para o centro de custo
+
+**Texto original do RH:** "Alguns centros de custo não têm entrada na tabela. Nesse caso, aplica-se a política padrão."
+**O que não está claro:** (a) centro de custo conhecido que omite uma categoria (`CC-ADM` sem hospedagem) usa
+o padrão ou não reembolsa a categoria? (b) o centro de custo `representacao` do `CC-COMERCIAL` vale para quem
+não o define? (c) `cc-comercial` é o mesmo que `CC-COMERCIAL`? (d) como saber qual política foi usada?
+**Decisão:** (a) cai no padrão, categoria a categoria; (b) não: categoria que nem o centro de custo nem o
+padrão trazem não é da política; (c) sim, comparados como texto padronizado (RN-002); (d) a saída traz a
+política aplicada, com a origem de cada limite (seção 4.2).
+**Justificativa:** o financeiro escreveu `0.00` explícito para proibir a hospedagem de `CC-ENG-PLATAFORMA`, o
+que só faz sentido se omitir não proibisse. O limite de `representacao` do Comercial não pode vazar para
+outro centro de custo.
+**Regra afetada:** RN-013 · _Decidida_ (a revisão do RH está na seção 10)
+
+### AMB-026 — Limite zero
+
+**Texto original do RH:** "`CC-ENG-PLATAFORMA` não reembolsa `hospedagem` de forma alguma."
+**O que não está claro:** o arquivo traz `limite: 0.00`; vira `parcial` com R$ 0,00, `LIMITE_ESGOTADO`, ou
+recusa a categoria? E a hospedagem ainda comprova viagem?
+**Decisão:** limite 0,00 torna a categoria não reembolsável: `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`, com
+modelo próprio de justificativa. A hospedagem continua comprovando viagem (RN-009).
+**Justificativa:** "não reembolsa de forma alguma" é recusa, não corte de excedente. A estadia aconteceu
+(AMB-009) e os dias de viagem valem para a alimentação e o transporte.
+**Regra afetada:** RN-005, RN-009 · _Decidida_ (o modelo da justificativa, _A revisar_)
+
+### AMB-027 — Viagem amplia a representação
+
+**Texto original do RH:** "`CC-COMERCIAL` tem uma categoria nova, `representacao`... R$ 300 por dia."
+**O que não está claro:** o acréscimo de viagem (50%) vale para a categoria nova?
+**Decisão:** não. Só alimentação e transporte urbano são ampliados; hospedagem nunca (AMB-008). O percentual
+vem do arquivo; a lista de categorias ampliadas continua sendo da spec.
+**Justificativa:** decisão do autor: a ampliação não se estende a toda categoria de periodicidade `dia`.
+**Regra afetada:** RN-010 · _Decidida_
+
+### AMB-028 — Qual taxa vale em cada dia
+
+**Texto original do RH:** "A conversão usa a taxa da data da despesa, não a taxa de hoje."
+**O que não está claro:** a tabela só tem dias úteis bancários (18/07, sábado, não tem cotação). Que taxa usar?
+**Decisão:** a do próprio dia, se houver cotação da moeda nele; senão, a última cotação anterior dela. A data
+da cotação usada vai para a saída (`data_taxa`).
+**Justificativa:** é a convenção da PTAX, e recusar a despesa puniria quem gastou em fim de semana ou feriado.
+Não há calendário no sistema (seção 3): a data vem da tabela.
+**Regra afetada:** RN-014 · _Decidida_
+
+### AMB-029 — Moeda sem taxa
+
+**Texto original do RH:** "As taxas estão em `cambio.json`."
+**O que não está claro:** GBP (e-006) não está na tabela; e uma despesa anterior à primeira cotação?
+**Decisão:** o item é recusado (`MOEDA_SEM_TAXA`), `valor_solicitado` nulo e fora dos totais; a solicitação segue.
+**Justificativa:** o mesmo raciocínio da AMB-023: rejeitar a solicitação inteira puniria as outras despesas.
+**Regra afetada:** RN-014 · _Decidida_ (o item fora dos totais, _A revisar_)
+
+### AMB-030 — Em que valor avaliar nota, limite e duplicata
+
+**Texto original do RH:** "Uma despesa em EUR é convertida antes de ser comparada ao limite."
+**O que não está claro:** o piso da nota fiscal e a duplicata usam o valor original ou o convertido? A
+hospedagem converte por diária ou de uma vez? Qual arredondamento?
+**Decisão:** limite e piso da nota usam o valor em BRL; a conversão é de uma vez, na data do check-in, e
+arredonda uma só vez (RN-001). Duplicata exige mesma moeda e mesmo valor original.
+**Justificativa:** 40,00 USD sem nota valem R$ 220,00 e passam do piso. Duas despesas em moedas diferentes
+não são cópias, mesmo que valham o mesmo em reais.
+**Regra afetada:** RN-001, RN-006, RN-007, RN-014 · _Decidida_
+
+### AMB-031 — Política e câmbio são obrigatórios
+
+**Texto original do RH:** "O motor precisa ler a política de fora, não de dentro do código."
+**O que não está claro:** sem `--politica` o sistema usa uma política embutida ou falha?
+**Decisão:** falha: `--politica` e `--cambio` são obrigatórios; as mensagens são `POLITICA_NAO_INFORMADA` e
+`CAMBIO_NAO_INFORMADO`, com código 2. Arquivo ilegível ou inválido: código 1 e sem resultado.
+**Justificativa:** uma política embutida seria a segunda fonte, que pode divergir da vigente.
+**Regra afetada:** RN-012 · _Decidida_ (`CAMBIO_NAO_INFORMADO` e o código 2, _A revisar_)
+
+### AMB-032 — Vigência da política
+
+**Texto original do RH:** "Vigência imediata, retroativa à competência atual." (arquivo: `vigencia: 2026-07-01`)
+**O que não está claro:** a data da despesa antes da vigência usa qual política?
+**Decisão:** despesa anterior à vigência é recusada (`LANCAMENTO_FORA_DA_POLITICA_VIGENTE`); a partir dela, regras
+normais. Sem data de fim. A regra vem logo depois do período (seção 8).
+**Justificativa:** só há uma política no arquivo; aplicá-la a datas anteriores seria supor que valia.
+**Regra afetada:** RN-015 · _Decidida_ (o nome do motivo sem acento e a posição na ordem, _A revisar_)
+
+### AMB-033 — Moeda ausente ou mal escrita
+
+**Texto original do RH:** "Quando ausente, assume-se `BRL`."
+**O que não está claro:** `moeda: null`, `""` ou `"EURO"`?
+**Decisão:** ausente vale `BRL`; nula também; vazia ou fora de três letras rejeita a solicitação (RN-012).
+**Justificativa:** campo não informado é padrão BRL; texto inválido é erro de digitação, não moeda.
+**Regra afetada:** RN-012, RN-014 · _Decidida_ (nulo e vazio, _A revisar_)
+
+### AMB-034 — Hospedagem sem taxa comprova viagem
+
+**Texto original do RH:** "Colaborador em viagem tem limites ampliados em 50%." (política v3, item 6)
+**O que não está claro:** hospedagem em moeda sem cotação não tem valor em BRL; comprova viagem?
+**Decisão:** não: o valor em BRL é desconhecido e a RN-009 exige valor positivo.
+**Justificativa:** consequência direta de a conversão vir antes de tudo (RN-014).
+**Regra afetada:** RN-009, RN-014 · _A revisar_
+
 ---
 
 ## 7. Casos de borda
 
-| Caso                                      | Entrada                                                               | Comportamento esperado                                         | Regra          |
-| ----------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------- | -------------- |
-| Nota no limite exato                      | R$ 100,00 sem nota                                                    | Não exige nota; segue para o limite                            | RN-007         |
-| Nota 1 centavo acima                      | R$ 100,01 sem nota                                                    | `recusado`, `SEM_NOTA_FISCAL`                                  | RN-007         |
-| Arredondamento cruza a fronteira          | R$ 100,004 sem nota                                                   | Vira R$ 100,00; não exige nota                                 | RN-001, RN-007 |
-| Valor exatamente no limite                | alimentação R$ 60,00                                                  | `aprovado`                                                     | RN-010         |
-| Vários itens no dia                       | R$ 40 + R$ 30 de alimentação                                          | R$ 40 aprovado; R$ 20 `parcial`                                | RN-010         |
-| Recusado não consome limite               | item sem nota de R$ 100,01 antes de item de R$ 50 (transporte)        | O de R$ 50 é `aprovado`                                        | RN-007, RN-010 |
-| Dia do check-out                          | alimentação R$ 90 em D+N                                              | `aprovado` (em viagem)                                         | RN-009, RN-010 |
-| Hospedagem sem nota                       | `d-013` + alimentação no mesmo dia                                    | Hospedagem recusada; alimentação com limite de R$ 90           | RN-007, RN-009 |
-| Hospedagem antes do período               | check-in antes de `inicio`, diárias dentro dele                       | Recusada; não comprova viagem                                  | RN-004, RN-009 |
-| Primeira cópia sem nota                   | cópia sem nota seguida de cópia com nota                              | A com nota é mantida                                           | RN-006         |
-| Hospedagens duplicadas                    | "2 diarias" (mantida) e cópia com "5 pernoites"                       | Viagem cobre só D a D+2                                        | RN-006, RN-009 |
-| Diárias acima do período                  | "99999999 diarias", R$ 300,00 com nota                                | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem           | RN-008, RN-009 |
-| Diárias escritas de outro jeito           | "2diarias", "3 pernoites", "1,5 diarias", "2 diariamente", "4 noites" | 2, 3, 1, 2 e 4 diárias, respectivamente                        | RN-008         |
-| Descrição sem quantidade de diárias       | "Hotel", R$ 300,00 com nota                                           | 1 diária: `parcial`, R$ 250,00                                 | RN-008, RN-011 |
-| Diárias zero ou negativas                 | "0 diarias" e "Hotel -2 diarias", R$ 300,00 com nota                  | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem           | RN-008, RN-009 |
-| Zero ao lado de uma quantidade válida     | "0 diarias e 2 pernoites", R$ 400,00 com nota                         | 2 diárias: `aprovado`, R$ 400,00; comprova viagem              | RN-008, RN-009 |
-| Várias quantidades na descrição           | "2 pernoites e 3 diarias", R$ 700,00 com nota                         | 3 diárias (a maior): `aprovado`, `limite_aplicado` R$ 750,00   | RN-008, RN-011 |
-| Quantidade absurda ao lado de uma válida  | "99999999 diarias e 2 pernoites", R$ 400,00 com nota                  | 2 diárias: `aprovado`, R$ 400,00                               | RN-008         |
-| Cópia com nota e diárias inválidas        | `d-a` com nota e "0 diarias"; `d-b` sem nota e "2 pernoites"; iguais  | `d-b` mantida, com a nota de `d-a`; `d-a` `DUPLICATA` de `d-b` | RN-006, RN-007 |
-| Hospedagem sem nota e sem diárias válidas | R$ 300,00 sem nota, "0 diarias"                                       | `recusado`, `SEM_NOTA_FISCAL` (a nota vem antes)               | RN-007, RN-008 |
-| Hospedagem termina após o período         | check-in 30/07, "5 diarias", R$ 1.250,00 com nota, período até 31/07  | `aprovado`, R$ 1.250,00, `limite_aplicado` R$ 1.250,00         | RN-004, RN-011 |
-| Categoria com separador                   | `Transporte-Urbano` e `transporte urbano`                             | Ambas viram `transporte_urbano`                                | RN-002         |
-| Categoria sem separador                   | `transporteurbano`                                                    | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`                       | RN-002, RN-005 |
-| Categoria vazia                           | `categoria: ""`                                                       | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`; solicitação aceita   | RN-005, RN-012 |
-| Duplicata com grafia diferente            | `ALIMENTACAO` e `alimentacao`, mesmo dia, fornecedor e valor          | A segunda é `recusado`, `DUPLICATA`                            | RN-002, RN-006 |
-| Três cópias                               | três despesas iguais                                                  | Uma paga; as outras duas citam a mesma mantida                 | RN-006         |
-| Valor que arredonda para zero             | R$ 0,004                                                              | Vira R$ 0,00; `ignorado`                                       | RN-001, RN-003 |
-| Texto vazio                               | `fornecedor: ""`                                                      | Processada normalmente                                         | RN-012         |
-| `id` vazio                                | `id: ""`                                                              | Solicitação rejeitada                                          | RN-012         |
-| Valor zero                                | R$ 0,00                                                               | `ignorado`                                                     | RN-003         |
-| Lista vazia                               | `despesas: []`                                                        | Totais R$ 0,00 e `itens` vazio                                 | RN-012         |
-| `id` repetido                             | dois itens com o mesmo `id`                                           | Solicitação rejeitada                                          | RN-012         |
+| Caso                                      | Entrada                                                               | Comportamento esperado                                                 | Regra          |
+| ----------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------- | -------------- |
+| Nota no limite exato                      | R$ 100,00 sem nota                                                    | Não exige nota; segue para o limite                                    | RN-007         |
+| Nota 1 centavo acima                      | R$ 100,01 sem nota                                                    | `recusado`, `SEM_NOTA_FISCAL`                                          | RN-007         |
+| Arredondamento cruza a fronteira          | R$ 100,004 sem nota                                                   | Vira R$ 100,00; não exige nota                                         | RN-001, RN-007 |
+| Valor exatamente no limite                | alimentação R$ 60,00                                                  | `aprovado`                                                             | RN-010         |
+| Vários itens no dia                       | R$ 40 + R$ 30 de alimentação                                          | R$ 40 aprovado; R$ 20 `parcial`                                        | RN-010         |
+| Recusado não consome limite               | item sem nota de R$ 100,01 antes de item de R$ 50 (transporte)        | O de R$ 50 é `aprovado`                                                | RN-007, RN-010 |
+| Dia do check-out                          | alimentação R$ 90 em D+N                                              | `aprovado` (em viagem)                                                 | RN-009, RN-010 |
+| Hospedagem sem nota                       | `d-013` + alimentação no mesmo dia                                    | Hospedagem recusada; alimentação com limite de R$ 90                   | RN-007, RN-009 |
+| Hospedagem antes do período               | check-in antes de `inicio`, diárias dentro dele                       | Recusada; não comprova viagem                                          | RN-004, RN-009 |
+| Primeira cópia sem nota                   | cópia sem nota seguida de cópia com nota                              | A com nota é mantida                                                   | RN-006         |
+| Hospedagens duplicadas                    | "2 diarias" (mantida) e cópia com "5 pernoites"                       | Viagem cobre só D a D+2                                                | RN-006, RN-009 |
+| Diárias acima do período                  | "99999999 diarias", R$ 300,00 com nota                                | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem                   | RN-008, RN-009 |
+| Diárias escritas de outro jeito           | "2diarias", "3 pernoites", "1,5 diarias", "2 diariamente", "4 noites" | 2, 3, 1, 2 e 4 diárias, respectivamente                                | RN-008         |
+| Descrição sem quantidade de diárias       | "Hotel", R$ 300,00 com nota                                           | 1 diária: `parcial`, R$ 250,00                                         | RN-008, RN-011 |
+| Diárias zero ou negativas                 | "0 diarias" e "Hotel -2 diarias", R$ 300,00 com nota                  | `recusado`, `DIARIAS_INVALIDAS`; não comprova viagem                   | RN-008, RN-009 |
+| Zero ao lado de uma quantidade válida     | "0 diarias e 2 pernoites", R$ 400,00 com nota                         | 2 diárias: `aprovado`, R$ 400,00; comprova viagem                      | RN-008, RN-009 |
+| Várias quantidades na descrição           | "2 pernoites e 3 diarias", R$ 700,00 com nota                         | 3 diárias (a maior): `aprovado`, `limite_aplicado` R$ 750,00           | RN-008, RN-011 |
+| Quantidade absurda ao lado de uma válida  | "99999999 diarias e 2 pernoites", R$ 400,00 com nota                  | 2 diárias: `aprovado`, R$ 400,00                                       | RN-008         |
+| Cópia com nota e diárias inválidas        | `d-a` com nota e "0 diarias"; `d-b` sem nota e "2 pernoites"; iguais  | `d-b` mantida, com a nota de `d-a`; `d-a` `DUPLICATA` de `d-b`         | RN-006, RN-007 |
+| Hospedagem sem nota e sem diárias válidas | R$ 300,00 sem nota, "0 diarias"                                       | `recusado`, `SEM_NOTA_FISCAL` (a nota vem antes)                       | RN-007, RN-008 |
+| Hospedagem termina após o período         | check-in 30/07, "5 diarias", R$ 1.250,00 com nota, período até 31/07  | `aprovado`, R$ 1.250,00, `limite_aplicado` R$ 1.250,00                 | RN-004, RN-011 |
+| Categoria com separador                   | `Transporte-Urbano` e `transporte urbano`                             | Ambas viram `transporte_urbano`                                        | RN-002         |
+| Categoria sem separador                   | `transporteurbano`                                                    | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`                               | RN-002, RN-005 |
+| Categoria vazia                           | `categoria: ""`                                                       | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`; solicitação aceita           | RN-005, RN-012 |
+| Duplicata com grafia diferente            | `ALIMENTACAO` e `alimentacao`, mesmo dia, fornecedor e valor          | A segunda é `recusado`, `DUPLICATA`                                    | RN-002, RN-006 |
+| Três cópias                               | três despesas iguais                                                  | Uma paga; as outras duas citam a mesma mantida                         | RN-006         |
+| Taxa do próprio dia                       | 22,00 EUR em 14/07 (taxa 5,93)                                        | R$ 130,46; `data_taxa` 2026-07-14                                      | RN-014         |
+| Dia sem cotação                           | 30,00 EUR em 18/07, sábado (última cotação: 17/07, 5,96)              | R$ 178,80; `data_taxa` 2026-07-17                                      | RN-014         |
+| Moeda fora da tabela                      | 55,00 GBP                                                             | `recusado`, `MOEDA_SEM_TAXA`; `valor_solicitado` nulo; fora dos totais | RN-014         |
+| Data antes da primeira cotação            | 10,00 USD em 10/07                                                    | `recusado`, `MOEDA_SEM_TAXA`                                           | RN-014         |
+| Moeda ausente, nula ou em minúsculas      | sem `moeda`; `moeda: null`; `moeda: "eur"`                            | `BRL`, `BRL` e `EUR`                                                   | RN-012, RN-014 |
+| Moeda inválida                            | `moeda: ""` ou `moeda: "EURO"`                                        | Solicitação rejeitada                                                  | RN-012         |
+| Conversão cruza o piso da nota            | 40,00 USD sem nota (R$ 220,00)                                        | `recusado`, `SEM_NOTA_FISCAL`                                          | RN-007, RN-014 |
+| Arredondamento da conversão               | 0,01 USD a 5,50                                                       | R$ 0,06                                                                | RN-001, RN-014 |
+| Mesmo valor, moedas diferentes            | 10,00 EUR e 10,00 USD, mesmo dia, categoria e fornecedor              | Não são duplicatas                                                     | RN-006         |
+| Centro de custo sem entrada               | `CC-SUPORTE-N2`                                                       | Política `padrao`; `origem` `padrao` na saída                          | RN-013         |
+| Centro de custo escrito em minúsculas     | `cc-comercial`                                                        | Política de `CC-COMERCIAL`; a saída traz `cc-comercial`                | RN-013         |
+| Categoria omitida no centro de custo      | hospedagem em `CC-ADM`                                                | Limite R$ 250,00 do `padrao`; `origem` `padrao`                        | RN-013         |
+| Categoria nova fora do centro de custo    | `representacao` em `CC-SUPORTE-N2`                                    | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`                               | RN-005, RN-013 |
+| Limite zero                               | hospedagem em `CC-ENG-PLATAFORMA`, com nota                           | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`; comprova viagem              | RN-005, RN-009 |
+| Representação não é ampliada em viagem    | `representacao` R$ 340,00 em dia de viagem, `CC-COMERCIAL`            | `parcial`, R$ 300,00                                                   | RN-010         |
+| Despesa anterior à vigência               | vigência 01/07, despesa de 30/06 (período começa em 01/06)            | `recusado`, `LANCAMENTO_FORA_DA_POLITICA_VIGENTE`                      | RN-015         |
+| Despesa na data de vigência               | vigência 01/07, despesa de 01/07                                      | Processada pelas regras normais                                        | RN-015         |
+| Política não informada                    | sem `--politica`                                                      | Código 2, `POLITICA_NAO_INFORMADA`; sem resultado                      | RN-012         |
+| Câmbio não informado                      | sem `--cambio`                                                        | Código 2, `CAMBIO_NAO_INFORMADO`; sem resultado                        | RN-012         |
+| Política inválida                         | limite negativo no arquivo                                            | Código 1; sem resultado                                                | RN-012         |
+| Valor que arredonda para zero             | R$ 0,004                                                              | Vira R$ 0,00; `ignorado`                                               | RN-001, RN-003 |
+| Texto vazio                               | `fornecedor: ""`                                                      | Processada normalmente                                                 | RN-012         |
+| `id` vazio                                | `id: ""`                                                              | Solicitação rejeitada                                                  | RN-012         |
+| Valor zero                                | R$ 0,00                                                               | `ignorado`                                                             | RN-003         |
+| Lista vazia                               | `despesas: []`                                                        | Totais R$ 0,00 e `itens` vazio                                         | RN-012         |
+| `id` repetido                             | dois itens com o mesmo `id`                                           | Solicitação rejeitada                                                  | RN-012         |
 
 ## 8. Ordem de aplicação das regras
 
-Primeiro a solicitação inteira é validada (RN-012) e todos os valores e categorias são
-padronizados (RN-001, RN-002). Os dias de viagem são apurados a partir das hospedagens que
+Primeiro a solicitação, a política e o câmbio são validados (RN-012), a política aplicada é montada
+(RN-013), os valores e categorias são padronizados (RN-001, RN-002) e os valores em moeda estrangeira são
+convertidos (RN-014). Os dias de viagem são apurados a partir das hospedagens que
 comprovam viagem (RN-008, RN-009), já descartadas as cópias (RN-006), independentemente da
 posição delas na lista. Para escolher a mantida entre hospedagens duplicadas, a quantidade de
 diárias de cada cópia (RN-008) é lida antes.
@@ -630,25 +873,34 @@ diárias de cada cópia (RN-008) é lida antes.
 Depois cada despesa passa, nesta ordem, pelas regras abaixo. A primeira que a recusar ou
 ignorar encerra a avaliação e define o `motivo`:
 
-1. Valor não positivo (RN-003)
-2. Fora do período (RN-004)
-3. Categoria fora da política (RN-005)
-4. Duplicata (RN-006)
-5. Nota fiscal (RN-007)
-6. Quantidade de diárias inválida, só na hospedagem (RN-008)
-7. Limite (RN-010 ou RN-011)
+1. Moeda sem taxa (RN-014): sem o valor em BRL, nenhuma regra seguinte pode julgar a despesa
+2. Valor não positivo (RN-003)
+3. Fora do período (RN-004)
+4. Fora da vigência da política (RN-015)
+5. Categoria fora da política aplicada ou com limite zero (RN-005)
+6. Duplicata (RN-006)
+7. Nota fiscal (RN-007)
+8. Quantidade de diárias inválida, só na hospedagem (RN-008)
+9. Limite (RN-010 ou RN-011)
 
 ## 9. Critérios de aceite
 
 O sistema está pronto quando:
 
-- [ ] Processar `exemplos/despesas-exemplo.json` produz o resultado da tabela abaixo.
+- [ ] Processar `exemplos/despesas-exemplo.json` com `exemplos/politica-v3.json` produz o resultado da tabela 9.1.
+- [ ] Processar o mesmo arquivo com `Envelope-02/politica-v4.json` produz o resultado da tabela 9.2.
+- [ ] Processar `Envelope-02/despesas-envelope.json` e `Envelope-02/despesas-envelope-cc-desconhecido.json`, com a
+      política v4 e `Envelope-02/cambio.json`, produz os resultados das tabelas 9.3 e 9.4.
+- [ ] A saída informa a política aplicada e a origem de cada limite.
+- [ ] Sem `--politica` ou sem `--cambio`, o sistema termina com código 2 e a mensagem do código de erro.
 - [ ] Todo item da entrada aparece na saída com `status`, `motivo` e `justificativa`.
 - [ ] Toda `justificativa` é exatamente o modelo do seu `motivo` (seção 4.3).
 - [ ] `total_reembolsavel` é a soma exata dos itens, sem diferença de centavos.
 - [ ] Cada caso da seção 7 tem o comportamento descrito.
 - [ ] Uma solicitação inválida não gera arquivo de resultado.
 - [ ] Executar duas vezes a mesma entrada gera o mesmo resultado.
+
+### 9.1 Exemplo com a política v3 (`exemplos/politica-v3.json`)
 
 | `id`  | Solicitado | Reembolsável | `status` | `motivo`                   | `em_viagem` | `limite_aplicado` |
 | ----- | ---------: | -----------: | -------- | -------------------------- | ----------- | ----------------: |
@@ -672,17 +924,90 @@ também para item recusado (`d-013`, hospedagem sem nota, ainda comprova viagem)
 
 **Totais:** solicitado R$ 1.861,84 · reembolsável **R$ 815,43** · não reembolsável R$ 1.046,41.
 
+`exemplos/politica-v3.json` tem só a seção `padrao` (alimentação R$ 60,00 por dia, transporte urbano R$ 80,00 por
+dia, hospedagem R$ 250,00 por diária), nota acima de R$ 100,00 e acréscimo de 50%, sem `centros_custo`; é a
+política do enunciado em arquivo (D-006).
+
+### 9.2 Mesmo exemplo com a política v4
+
+Marina é de `CC-ENG-PLATAFORMA`: alimentação R$ 75,00, transporte R$ 80,00, hospedagem sem reembolso. A
+hospedagem recusada continua comprovando viagem, então `em_viagem` não muda.
+
+| `id`  | Solicitado | Reembolsável | `status` | `motivo`                   | `em_viagem` | `limite_aplicado` |
+| ----- | ---------: | -----------: | -------- | -------------------------- | ----------- | ----------------: |
+| d-001 |      72,50 |        72,50 | aprovado | DENTRO_DO_LIMITE           | não         |             75,00 |
+| d-002 |      38,00 |         2,50 | parcial  | LIMITE_EXCEDIDO            | não         |             75,00 |
+| d-003 |     100,00 |        80,00 | parcial  | LIMITE_EXCEDIDO            | não         |             80,00 |
+| d-004 |     100,01 |         0,00 | recusado | SEM_NOTA_FISCAL            | não         |              nulo |
+| d-005 |      89,00 |         0,00 | recusado | CATEGORIA_NAO_REEMBOLSAVEL | não         |              nulo |
+| d-006 |      54,90 |        54,90 | aprovado | DENTRO_DO_LIMITE           | não         |             75,00 |
+| d-007 |      54,90 |         0,00 | recusado | DUPLICATA                  | não         |              nulo |
+| d-008 |      41,00 |         0,00 | recusado | FORA_DO_PERIODO            | não         |              nulo |
+| d-009 |     −45,00 |         0,00 | ignorado | VALOR_NAO_POSITIVO         | não         |              nulo |
+| d-010 |     480,00 |         0,00 | recusado | CATEGORIA_NAO_REEMBOLSAVEL | sim         |              nulo |
+| d-011 |      33,33 |        33,33 | aprovado | DENTRO_DO_LIMITE           | sim         |            112,50 |
+| d-012 |      47,20 |        47,20 | aprovado | DENTRO_DO_LIMITE           | não         |             75,00 |
+| d-013 |     690,00 |         0,00 | recusado | CATEGORIA_NAO_REEMBOLSAVEL | sim         |              nulo |
+| d-014 |      61,00 |        61,00 | aprovado | DENTRO_DO_LIMITE           | não         |             75,00 |
+
+**Totais:** solicitado R$ 1.861,84 · reembolsável R$ 351,43 · não reembolsável R$ 1.510,41. `d-013` sai por
+categoria, não por nota, porque a categoria vem antes na seção 8.
+
+### 9.3 Envelope: Rafael (`CC-COMERCIAL`, política v4)
+
+Alimentação R$ 90,00, transporte R$ 150,00, hospedagem R$ 400,00 por diária, `representacao` R$ 300,00;
+`coworking` não é da política. A hospedagem e-007 (3 noites) faz de 22 a 25/07 dias de viagem.
+
+| `id`  | Moeda | Taxa (data)  | Solicitado | Reembolsável | `status` | `motivo`                   | `em_viagem` | `limite_aplicado` |
+| ----- | ----- | ------------ | ---------: | -----------: | -------- | -------------------------- | ----------- | ----------------: |
+| e-001 | BRL   | —            |     340,00 |       300,00 | parcial  | LIMITE_EXCEDIDO            | não         |            300,00 |
+| e-002 | EUR   | 5,93 (14/07) |     130,46 |        90,00 | parcial  | LIMITE_EXCEDIDO            | não         |             90,00 |
+| e-003 | EUR   | 5,88 (15/07) |      85,26 |        85,26 | aprovado | DENTRO_DO_LIMITE           | não         |             90,00 |
+| e-004 | EUR   | 5,96 (17/07) |     178,80 |        90,00 | parcial  | LIMITE_EXCEDIDO            | não         |             90,00 |
+| e-005 | USD   | 5,50 (20/07) |     220,00 |         0,00 | recusado | SEM_NOTA_FISCAL            | não         |              nulo |
+| e-006 | GBP   | —            |       nulo |         0,00 | recusado | MOEDA_SEM_TAXA             | não         |              nulo |
+| e-007 | BRL   | —            |   1.200,00 |     1.200,00 | aprovado | DENTRO_DO_LIMITE           | sim         |          1.200,00 |
+| e-008 | BRL   | —            |      95,00 |        95,00 | aprovado | DENTRO_DO_LIMITE           | sim         |            135,00 |
+| e-009 | BRL   | —            |     120,00 |         0,00 | recusado | CATEGORIA_NAO_REEMBOLSAVEL | sim         |              nulo |
+| e-010 | BRL   | —            |      88,00 |        88,00 | aprovado | DENTRO_DO_LIMITE           | não         |             90,00 |
+
+**Totais:** solicitado R$ 2.457,52 (sem e-006) · reembolsável **R$ 1.948,26** · não reembolsável R$ 509,26.
+`e-010` não tem `moeda` e vale `BRL`.
+
+### 9.4 Envelope: Dani (`CC-SUPORTE-N2`, sem entrada: política `padrao`)
+
+Alimentação R$ 60,00, transporte R$ 80,00, hospedagem R$ 250,00 por diária; sem `representacao`. A hospedagem
+f-002 (1 diária) faz de 17 e 18/07 dias de viagem.
+
+| `id`  | Moeda | Taxa (data)  | Solicitado | Reembolsável | `status` | `motivo`                   | `em_viagem` | `limite_aplicado` |
+| ----- | ----- | ------------ | ---------: | -----------: | -------- | -------------------------- | ----------- | ----------------: |
+| f-001 | BRL   | —            |      58,00 |        58,00 | aprovado | DENTRO_DO_LIMITE           | não         |             60,00 |
+| f-002 | BRL   | —            |     310,00 |       250,00 | parcial  | LIMITE_EXCEDIDO            | sim         |            250,00 |
+| f-003 | BRL   | —            |     190,00 |         0,00 | recusado | CATEGORIA_NAO_REEMBOLSAVEL | sim         |              nulo |
+| f-004 | USD   | 5,48 (21/07) |      65,76 |        65,76 | aprovado | DENTRO_DO_LIMITE           | não         |             80,00 |
+
+**Totais:** solicitado R$ 623,76 · reembolsável **R$ 373,76** · não reembolsável R$ 250,00.
+
+Os esperados das tabelas 9.2 a 9.4 foram calculados à mão a partir das regras desta spec, não de uma
+execução do sistema.
+
 ## 10. O que fica em aberto
 
-| Pergunta para o RH                                                               | Decisão provisória                                                                                                        |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Uma viagem sem hospedagem lançada (bate e volta, hotel pago pela empresa) conta? | Não conta (RN-009).                                                                                                       |
-| Hospedagem iniciada antes do período com diárias dentro dele?                    | Recusada por inteiro e não comprova viagem (RN-004, RN-009).                                                              |
-| Hospedagem com check-in no período e check-out depois de `fim`?                  | Paga as diárias inteiras; vale a data do check-in (RN-004, AMB-021).                                                      |
-| Duas hospedagens diferentes para a mesma noite?                                  | Cada uma tem seu próprio limite (RN-011); se forem idênticas em data, fornecedor e valor, a segunda é duplicata (RN-006). |
-| Duas refeições reais, iguais em valor e fornecedor, no mesmo dia?                | Tratadas como duplicata (RN-006).                                                                                         |
-| Fracionar uma despesa em várias de até R$ 100 para não apresentar nota?          | Não é detectado; o limite diário ainda se aplica a alimentação e transporte (RN-007).                                     |
-| Refeição cobrada por hotel (`d-011`) é alimentação ou hospedagem?                | Vale a categoria declarada.                                                                                               |
-| Descrição com várias quantidades diferentes (ex.: `5 noites (2 diarias)`)?       | Vale a maior das que forem válidas (RN-008, AMB-022).                                                                     |
-| Hospedagem cuja descrição não informa as diárias?                                | Vale 1 diária (RN-008, AMB-010).                                                                                          |
-| Cópias da hospedagem, uma com nota e diárias inválidas e outra válida sem nota?  | Mantém-se a válida, que recebe a nota da outra (RN-006, AMB-024).                                                         |
+| Pergunta para o RH                                                                     | Decisão provisória                                                                                                        |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Uma viagem sem hospedagem lançada (bate e volta, hotel pago pela empresa) conta?       | Não conta (RN-009).                                                                                                       |
+| Hospedagem iniciada antes do período com diárias dentro dele?                          | Recusada por inteiro e não comprova viagem (RN-004, RN-009).                                                              |
+| Hospedagem com check-in no período e check-out depois de `fim`?                        | Paga as diárias inteiras; vale a data do check-in (RN-004, AMB-021).                                                      |
+| Duas hospedagens diferentes para a mesma noite?                                        | Cada uma tem seu próprio limite (RN-011); se forem idênticas em data, fornecedor e valor, a segunda é duplicata (RN-006). |
+| Duas refeições reais, iguais em valor e fornecedor, no mesmo dia?                      | Tratadas como duplicata (RN-006).                                                                                         |
+| Fracionar uma despesa em várias de até R$ 100 para não apresentar nota?                | Não é detectado; o limite diário ainda se aplica a alimentação e transporte (RN-007).                                     |
+| Refeição cobrada por hotel (`d-011`) é alimentação ou hospedagem?                      | Vale a categoria declarada.                                                                                               |
+| Descrição com várias quantidades diferentes (ex.: `5 noites (2 diarias)`)?             | Vale a maior das que forem válidas (RN-008, AMB-022).                                                                     |
+| Hospedagem cuja descrição não informa as diárias?                                      | Vale 1 diária (RN-008, AMB-010).                                                                                          |
+| Cópias da hospedagem, uma com nota e diárias inválidas e outra válida sem nota?        | Mantém-se a válida, que recebe a nota da outra (RN-006, AMB-024).                                                         |
+| Centro de custo conhecido que omite uma categoria usa o padrão ou não reembolsa?       | Usa o padrão, categoria a categoria (RN-013, AMB-025).                                                                    |
+| Sábado e feriado sem cotação: vale a última cotação anterior?                          | Vale (RN-014, AMB-028); a data usada vai na saída.                                                                        |
+| Item em moeda sem taxa deve ficar fora de `total_solicitado`?                          | Fica de fora, com `valor_solicitado` nulo (RN-014, AMB-029).                                                              |
+| A política tem fim de vigência? Despesa de competência anterior usa a política antiga? | Não há fim; despesa anterior à vigência é recusada (RN-015, AMB-032).                                                     |
+| A viagem amplia a `representacao`?                                                     | Não amplia (RN-010, AMB-027).                                                                                             |
+| Fila de aprovação de itens acima de R$ 500 (item C do envelope)?                       | Não implementada (seção 3, D-008): faltam `>` ou `≥`, base de comparação, efeito no limite do dia e nos totais.           |

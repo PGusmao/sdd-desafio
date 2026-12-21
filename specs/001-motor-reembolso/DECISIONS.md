@@ -10,6 +10,120 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-008 — Envelope, item C (aprovação acima de R$ 500) não entra (spec 1.5 → 2.0) · `2026-12-21`
+
+**Gatilho:** o item C do envelope do Dia 2 é opcional: itens com valor reembolsável acima de R$ 500
+ficariam pendentes de aprovação do gestor, e o resultado ganharia um estado por item.
+
+**Decisão:** não implementar. A spec 2.0 diz isso na seção 3 e a seção 10 guarda as perguntas que o item
+deixa em aberto.
+
+**Por quê:** o envelope diz que não chegar ao item C não perde ponto e que deixar a spec inconsistente para
+chegar a ele perde. O item pede o que a spec proíbe hoje ("todo item sai decidido"): um `status` novo, um
+`total_pendente` e quatro decisões sem resposta (`>` ou `≥`; base de comparação, antes ou depois do limite;
+se o item pendente consome o limite do dia; se entra em `total_reembolsavel`). Os itens A e B já mexem em
+política, entrada, saída e justificativas; somar um terceiro tipo de mudança no mesmo ciclo arriscaria a
+consistência dos dois.
+
+**O que isso invalidou:** nada; a spec continua sem fluxo de aprovação (seção 3).
+
+**Tasks afetadas:** nenhuma.
+
+**Custo:** esta entrada e uma linha na seção 3 e na seção 10 da spec.
+
+---
+
+## D-007 — Moeda estrangeira e câmbio da data da despesa (spec 1.5 → 2.0) · `2026-12-21`
+
+**Gatilho:** item B do envelope: a entrada pode trazer `moeda` (ISO 4217, ausente = `BRL`); a conversão usa
+a taxa da data da despesa, em `cambio.json`; os limites são sempre em BRL. O Claude analisou o envelope em
+2026-12-18, levantou 15 pontos (a "taxa da data da despesa" esconde várias decisões) e o autor aprovou
+todos em 2026-12-21, com os acertos registrados abaixo.
+
+**O que mudou na spec:**
+
+| Regra                           | De                                    | Para                                                                                                                                        |
+| ------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seção 3                         | "Não converte moedas"                 | O sistema converte com a tabela de câmbio informada; não busca taxas                                                                        |
+| Seção 4.1                       | `valor` em reais                      | `moeda` opcional (ausente ou nula = `BRL`); `valor` na moeda da despesa                                                                     |
+| Seção 4.2                       | `valor_solicitado` = valor da entrada | `valor_solicitado` em BRL; novos `moeda`, `valor_original`, `taxa_cambio`, `data_taxa`                                                      |
+| RN-014 (**nova**), AMB-028, 029 | —                                     | Conversão antes de qualquer regra, com a taxa do dia; sem cotação no dia, a última cotação anterior da moeda; sem nenhuma, `MOEDA_SEM_TAXA` |
+| RN-001                          | arredonda o valor                     | Também o valor convertido, uma vez, sobre o produto exato                                                                                   |
+| RN-003, RN-007, RN-010, RN-011  | valor da entrada                      | Valor em BRL depois da conversão (piso da nota e limites comparam em BRL, AMB-030)                                                          |
+| RN-006                          | mesmo valor arredondado               | Mesma moeda e mesmo valor original arredondado                                                                                              |
+| RN-009                          | —                                     | Hospedagem sem taxa não comprova viagem (AMB-034, _A revisar_)                                                                              |
+| Seção 4.3                       | 10 motivos                            | Modelo novo de `MOEDA_SEM_TAXA`                                                                                                             |
+
+**Por quê:** a conversão acontece antes de tudo porque todas as regras comparam reais. Sem isso, 40,00 USD
+sem nota (R$ 220,00) passariam do piso da nota sem serem vistos. Usar a última cotação anterior é a
+convenção da PTAX, que só publica em dia útil; a tabela do envelope não traz o sábado 18/07 (e-004), e
+recusar a despesa puniria quem gastou num fim de semana. Moeda sem nenhuma taxa (GBP em e-006) recusa só o
+item, pelo mesmo raciocínio da AMB-023: rejeitar a solicitação inteira puniria as outras despesas. A
+hospedagem converte numa taxa só, a do check-in, a `data` que a spec já usa para ela.
+
+**O que isso invalidou:** a seção 3 e o texto "todos os valores são em reais"; os tipos `Despesa` e
+`DespesaNormalizada` (T-002, T-003), `RegraDuplicata` e `ResolvedorDuplicatas` (T-010), `RegraNotaFiscal`
+(T-009), `Motor` (T-015), `LeitorSolicitacao` (T-004), `EscritorResultado` (T-005), `ComandoCalcular` (T-016).
+
+**Risco aceito:** o item sem taxa fica fora dos totais (`valor_solicitado` nulo), então `total_solicitado`
+não o soma; a seção 10 pergunta ao RH.
+
+**Tasks afetadas:** T-021, T-024, T-025, T-027, T-028, T-029, T-031 (novas).
+
+**Custo:** previsto: 5 arquivos de documentação e cerca de 10 de código e teste.
+
+---
+
+## D-006 — Política lida de arquivo, por centro de custo, com vigência (spec 1.5 → 2.0) · `2026-12-21`
+
+**Gatilho:** item A do envelope: os limites variam por centro de custo, a tabela muda sem aviso e "o motor
+precisa ler a política de fora, não de dentro do código". Os alunos devem tratar também as ambiguidades do
+comunicado ("aplica-se a política padrão" esconde pelo menos uma decisão). O autor aprovou as propostas do
+Claude em 2026-12-21; os itens 11, 12 e 14 ele decidiu de outro modo.
+
+**O que mudou na spec:**
+
+| Regra                           | De                                           | Para                                                                                                                                                            |
+| ------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seção 3                         | "Não diferencia limites por centro de custo" | Limites por centro de custo (RN-013); continua sem cargo e cidade                                                                                               |
+| Seção 4, comando                | `calcular --input --output`                  | `--politica` e `--cambio` **obrigatórios**; sem `--politica`, `POLITICA_NAO_INFORMADA`; sem `--cambio`, `CAMBIO_NAO_INFORMADO` (_A revisar_); código 2          |
+| Seção 4.1.1 e 4.1.2 (**novas**) | —                                            | Formato dos arquivos de política e de câmbio                                                                                                                    |
+| RN-013 (**nova**), AMB-025      | limites fixos no código                      | Política efetiva por categoria: o centro de custo, senão o `padrao`; centro de custo sem entrada usa o `padrao`; categoria de nenhum dos dois não é da política |
+| RN-005, AMB-026                 | categoria fora das três                      | Também categoria com limite 0,00: `CATEGORIA_NAO_REEMBOLSAVEL` (não `parcial`), e a hospedagem ainda comprova viagem                                            |
+| RN-010, RN-011, AMB-027         | R$ 60, R$ 80, R$ 250, 50% no código          | Valores da política aplicada; o acréscimo (50%) vem do arquivo e amplia só alimentação e transporte urbano; `representacao` **não** é ampliada                  |
+| RN-007                          | R$ 100,00 fixo                               | `nota_fiscal_obrigatoria_acima_de` do arquivo                                                                                                                   |
+| RN-015 (**nova**), AMB-032      | —                                            | Despesa anterior à vigência: `LANCAMENTO_FORA_DA_POLITICA_VIGENTE`; a partir da vigência, regras normais                                                        |
+| RN-012                          | só a solicitação                             | Também política e câmbio inválidos (sem resultado, código 1)                                                                                                    |
+| Seção 4.2                       | —                                            | Bloco `politica` na saída: versão, vigência, centro de custo, origem e os limites efetivos por categoria                                                        |
+| Seções 8 e 9                    | tabela única, 815,43 com limites fixos       | O exemplo roda com `exemplos/politica-v3.json` (mesmos 815,43) e ganha um resultado com a política v4; mais duas tabelas, as do envelope                        |
+
+**Por quê:** o exemplo do enunciado é de Marina, de `CC-ENG-PLATAFORMA`, que na v4 não reembolsa
+hospedagem e tem alimentação de R$ 75,00; rodado com `politica-v4.json`, o total deixa de ser R$ 815,43.
+A tabela da seção 9 é do enunciado e não pode mudar, então ela passa a valer com uma política v3 em arquivo,
+cujos números são os do padrão. Quando um centro de custo conhecido omite uma categoria (`CC-ADM` sem
+hospedagem), cai no padrão: o financeiro escreveu `0.00` explícito para proibir a hospedagem de
+`CC-ENG-PLATAFORMA`, o que só faz sentido se omitir não proibisse. Categoria que o padrão também não tem
+(`representacao` fora do `CC-COMERCIAL`) não é da política, para que f-003 (R$ 190,00, Dani) não herde o limite
+de outro centro de custo. A política e o câmbio são obrigatórios porque o envelope exige ler de fora; um
+valor padrão embutido seria uma segunda fonte da política, o que a DT-002 já temia.
+
+**O que isso invalidou:** DT-002 do plano (política como dado em código) e `Politica.V3` como única fonte;
+`Politica`, `CategoriaPolitica`, `CategoriasPolitica` (T-002), `RegraCategoriaDaPolitica` (T-008),
+`RegraNotaFiscal` (T-009), `AplicadorLimites` (T-013, T-014), `Motor` (T-015), `ComandoCalcular` (T-016),
+`EscritorResultado` (T-005), e os testes que usam `Politica.V3`. O exemplo da T-017 e os casos da T-018 passam a
+rodar com `exemplos/politica-v3.json`.
+
+**Risco aceito:** o critério de ampliar só alimentação e transporte urbano continua vindo do código e não do
+arquivo (o arquivo traz só o percentual); a vigência não tem data de fim.
+
+**Tasks afetadas:** T-021 a T-032 (novas); T-002, T-003, T-004, T-005, T-008, T-009, T-010, T-013, T-014,
+T-015, T-016, T-017 e T-018 têm código ou testes alterados.
+
+**Custo:** previsto: 6 arquivos de documentação (`spec.md`, `plan.md`, `tasks.md`, `DECISIONS.md`,
+`CLAUDE.md`, `README.md`) e cerca de 15 de código e teste. A contagem real vai para o `RELATORIO.md`.
+
+---
+
 ## D-005 — Diárias: `noite` volta, vale a maior ocorrência válida e a mantida de hospedagem é a de diárias válidas (spec 1.4 → 1.5) · `2026-12-17`
 
 **Gatilho:** com a T-020 ainda por fazer, o autor revisou o exemplo `d-013` ("Airbnb 3 noites") e viu
@@ -123,10 +237,10 @@ Aceitei as duas correções.
 
 **O que mudou na spec:**
 
-| Regra | De | Para |
-|---|---|---|
+| Regra           | De                                                 | Para                                                                    |
+| --------------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
 | RN-001, AMB-016 | "Metade para cima"; sem dizer nada sobre negativos | O meio centavo vai para o centavo de maior módulo, também nos negativos |
-| RN-001 (aceite) | `33.333` → 33,33 e `33.335` → 33,34 | Também `0.005` → 0,01 e `-45.005` → −45,01 |
+| RN-001 (aceite) | `33.333` → 33,33 e `33.335` → 33,34                | Também `0.005` → 0,01 e `-45.005` → −45,01                              |
 
 **Por quê:** a regra só estava testada por um exemplo que aceita duas implementações. O efeito dos
 negativos é pequeno: só aparece no `valor_solicitado` de um item `ignorado` (RN-003), que não entra
@@ -151,15 +265,15 @@ todas confirmadas sem mudança de conteúdo e agora marcadas *Decidida*.
 
 **O que mudou na spec:**
 
-| Regra | De | Para |
-|---|---|---|
-| RN-002 (AMB-020, **nova**) | Ignorava caixa, acento e espaços nas pontas; `transporte urbano` era categoria fora da política | Espaços e caracteres que não são letra nem dígito, no meio do texto, viram `_`; `transporteurbano` continua fora da política. O padrão exato fica no `plan.md` (4.1) |
-| RN-004, RN-011 (AMB-021, **nova**) | Hospedagem com check-in no período e diárias além de `fim` não estava registrada | Vale a data do check-in: paga as diárias inteiras. Registrada como caso de borda e pergunta ao RH |
-| RN-008 (AMB-022, **nova**) | "Número imediatamente antes de diaria(s) ou noite(s)" | Número inteiro, espaços opcionais, palavra inteira `diária`, `noite` ou `pernoite`; decimal, número colado em letra e palavra maior não valem. Tabela de 15 exemplos |
-| RN-006 (AMB-011) | Fornecedor comparado só sem caixa e espaços nas pontas; categoria sem padronizar | Categoria e fornecedor comparados já padronizados (RN-002) |
-| RN-011, seção 4.2 | `limite_aplicado` da hospedagem não definido | R$ 250,00 × diárias (`d-010` → 500,00) |
-| Seção 9 | Só `status`, `motivo` e valores | Duas colunas novas: `em_viagem` e `limite_aplicado` (`d-010`, `d-011` e `d-013` em viagem) |
-| Seção 4.3 (**nova**) | `justificativa` livre, com um exemplo | Um modelo de texto exato por `motivo`; a justificativa do `d-002` passou a citar a categoria |
+| Regra                              | De                                                                                              | Para                                                                                                                                                                 |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RN-002 (AMB-020, **nova**)         | Ignorava caixa, acento e espaços nas pontas; `transporte urbano` era categoria fora da política | Espaços e caracteres que não são letra nem dígito, no meio do texto, viram `_`; `transporteurbano` continua fora da política. O padrão exato fica no `plan.md` (4.1) |
+| RN-004, RN-011 (AMB-021, **nova**) | Hospedagem com check-in no período e diárias além de `fim` não estava registrada                | Vale a data do check-in: paga as diárias inteiras. Registrada como caso de borda e pergunta ao RH                                                                    |
+| RN-008 (AMB-022, **nova**)         | "Número imediatamente antes de diaria(s) ou noite(s)"                                           | Número inteiro, espaços opcionais, palavra inteira `diária`, `noite` ou `pernoite`; decimal, número colado em letra e palavra maior não valem. Tabela de 15 exemplos |
+| RN-006 (AMB-011)                   | Fornecedor comparado só sem caixa e espaços nas pontas; categoria sem padronizar                | Categoria e fornecedor comparados já padronizados (RN-002)                                                                                                           |
+| RN-011, seção 4.2                  | `limite_aplicado` da hospedagem não definido                                                    | R$ 250,00 × diárias (`d-010` → 500,00)                                                                                                                               |
+| Seção 9                            | Só `status`, `motivo` e valores                                                                 | Duas colunas novas: `em_viagem` e `limite_aplicado` (`d-010`, `d-011` e `d-013` em viagem)                                                                           |
+| Seção 4.3 (**nova**)               | `justificativa` livre, com um exemplo                                                           | Um modelo de texto exato por `motivo`; a justificativa do `d-002` passou a citar a categoria                                                                         |
 
 Também mudaram a seção 7 (oito casos de borda novos), a seção 10 (duas perguntas ao RH) e os
 critérios da seção 9 (justificativa idêntica ao modelo). Os três casos de borda que não vieram
@@ -191,11 +305,11 @@ ou decidia mal. Aceitei as três propostas.
 
 **O que mudou na spec:**
 
-| Regra | De | Para |
-|---|---|---|
-| RN-009 (AMB-018) | Toda hospedagem válida comprovava viagem, inclusive uma cópia recusada | Entre duplicadas, só a mantida comprova |
-| RN-008 (AMB-019) | Qualquer número de diárias era aceito | Número maior que os dias do período vale 1 |
-| RN-012 | Não dizia se texto vazio era válido | `id` vazio é inválido; os demais textos podem ser vazios |
+| Regra            | De                                                                     | Para                                                     |
+| ---------------- | ---------------------------------------------------------------------- | -------------------------------------------------------- |
+| RN-009 (AMB-018) | Toda hospedagem válida comprovava viagem, inclusive uma cópia recusada | Entre duplicadas, só a mantida comprova                  |
+| RN-008 (AMB-019) | Qualquer número de diárias era aceito                                  | Número maior que os dias do período vale 1               |
+| RN-012           | Não dizia se texto vazio era válido                                    | `id` vazio é inválido; os demais textos podem ser vazios |
 
 Também mudaram as seções 7 (quatro casos de borda novos) e 8 (dias de viagem apurados depois de
 descartar as cópias).

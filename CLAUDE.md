@@ -55,5 +55,6 @@ A arquitetura e as decisões técnicas estão em `plan.md`; aqui só o que não 
 
 Não implemente (spec, seção 3): pagamento ou integração com folha/banco/contabilidade; fluxo de aprovação
 humana ou revisão manual; validação da nota fiscal em si; histórico entre execuções; mais de um colaborador
-por solicitação; conversão de moedas; abatimento de estornos do total; limites por cargo, centro de custo ou
-cidade; calendário de fins de semana e feriados.
+por solicitação; busca de taxas de câmbio (só se converte com o arquivo `--cambio`); abatimento de estornos do
+total; limites por cargo ou cidade (por centro de custo, sim); calendário de fins de semana e feriados; fila de
+aprovação de itens acima de R$ 500 (D-008).
