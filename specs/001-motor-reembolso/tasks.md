@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 1.4 · **Baseado na spec:** 1.5 e no plano 1.3
+**Versão:** 2.0 · **Baseado na spec:** 2.0 e no plano 2.0
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
@@ -24,6 +24,12 @@
 | 4 | T-016 e T-018 | **Paralelo** entre si | T-015 (T-016 também usa T-004 e T-005) |
 | 5 | T-017 e T-019 | **Paralelo** entre si | T-016 integrada |
 | 6 | T-020 | **Sequencial** (correção da RN-008 e da RN-006, spec 1.5) | ondas 1 a 5 integradas |
+| 7 | T-021 | **Sequencial** (contratos do envelope, spec 2.0) | onda 6 integrada |
+| 8 | T-022, T-023, T-024, T-027 e T-029 | **Paralelo** | T-021 integrada |
+| 9 | T-025 e T-026 | **Paralelo** entre si | T-025: T-024 · T-026: T-022 |
+| 10 | T-028 | **Sequencial** (integração no `Motor`) | ondas 8 e 9 integradas |
+| 11 | T-030 | **Sequencial** | T-023, T-028 e T-029 |
+| 12 | T-031 e T-032 | **Paralelo** entre si | T-030 |
 
 ```
 T-001 → T-002 ─┬─ T-003
@@ -273,9 +279,106 @@ T-001 → T-002 ─┬─ T-003
 
 ---
 
-## Fase 6 — Envelope (criar no Dia 2)
+## Fase 6 — Envelope (Dia 2: política por centro de custo, moeda e câmbio)
 
-As novas tasks começam em **T-021**. Não renumerar as anteriores.
+A spec 2.0 (D-006, D-007, D-008) muda a política de código para arquivo, converte moedas e não implementa o item C. As tasks T-021 a T-032 continuam a numeração. Os fixtures `Envelope-02/` e `exemplos/politica-v3.json` são
+dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma execução do sistema.
+
+- [ ] **T-021** — Contratos do envelope: tipos, motivos, modelos de justificativa e migração mecânica dos testes
+  - **Atende:** spec 4.1 a 4.3; RN-013 a RN-015 (contratos); plano seções 3 e 4, DT-010 a DT-012
+  - **Depende de:** T-020 · **sequencial** (os contratos mudam em commit próprio antes das demais)
+  - **Altera:** `Despesa.Moeda` (`BRL` se ausente); `DespesaNormalizada` (`ValorOriginal`, `ValorArredondado?`, `Taxa`,
+    `DataTaxa`); `Politica`, `LimiteCategoria`, `Periodicidade`, `PoliticaAplicada`, `TabelaCambio` (só os tipos);
+    `ResultadoItem` e `Resultado` (campos novos); `Motivo.MoedaSemTaxa` e `Motivo.LancamentoForaDaPoliticaVigente`;
+    `ModelosJustificativa` (`{limite_diaria}`, `{piso}`, `{percentual}`, `representação`, modelos novos); remove
+    `enum CategoriaPolitica` e `Politica.V3`; os testes passam a usar `PoliticasDeTeste.V3` (mesmos números do
+    enunciado), de modo que a suíte continua verde e o `Exemplo_ItensETotais_ConformeSecao9` não muda.
+  - **Aceite:** `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` com os 4 modelos novos ou alterados
+    (`MOEDA_SEM_TAXA`, `LANCAMENTO_FORA_DA_POLITICA_VIGENTE`, limite zero, hospedagem com `{limite_diaria}`) e o
+    `{percentual}` de `limite_txt`; `dotnet test` verde.
+
+- [ ] **T-022** — Resolve a política aplicada (centro de custo ou padrão)
+  - **Atende:** RN-013; AMB-025
+  - **Depende de:** T-021 · **paralela**
+  - **Aceite:** `RN013_CentroComEntrada_UsaOCentroDeCusto` (`CC-COMERCIAL`: alimentação 90 e representação 300);
+    `RN013_CentroSemEntrada_UsaOPadrao` (`CC-SUPORTE-N2`, sem `representacao`); `RN013_CategoriaOmitida_CaiNoPadrao`
+    (`CC-ADM`, hospedagem 250, `origem` `padrao`); `RN013_CategoriaDeNenhum_NaoEDaPolitica`;
+    `RN013_CentroDeCusto_ComparaPadronizado` (`cc-comercial`); `RN013_Origem_PorCategoriaEGeral`
+
+- [ ] **T-023** — Lê e valida os arquivos de política e de câmbio; cria `exemplos/politica-v3.json`
+  - **Atende:** RN-012 (arquivos), spec 4.1.1 e 4.1.2; AMB-031; DT-010
+  - **Depende de:** T-021 · **paralela**
+  - **Aceite:** `RN012_Politica_LeArquivoV4` (valores de `Envelope-02/politica-v4.json`); `RN012_Politica_LimiteNegativo_Rejeita`;
+    `RN012_Politica_PeriodicidadeInvalida_Rejeita`; `RN012_Politica_HospedagemNaoDiaria_Rejeita`;
+    `RN012_Politica_MoedaBaseNaoBRL_Rejeita`; `RN012_Politica_CampoAusente_CitaOCampo`; `RN012_Cambio_LeArquivo`;
+    `RN012_Cambio_TaxaNaoPositiva_Rejeita`; `RN012_Cambio_DataInvalida_Rejeita`;
+    `Politica_V3Arquivo_TemOsNumerosDoEnunciado` (60, 80, 250, nota 100, 50%)
+
+- [ ] **T-024** — Converte moeda estrangeira para BRL
+  - **Atende:** RN-014, RN-001; AMB-028, AMB-029, AMB-030; plano DT-011
+  - **Depende de:** T-021 · **paralela**
+  - **Aceite:** `RN014_TaxaDoProprioDia` (22,00 EUR em 14/07 → 130,46, `data_taxa` 14/07);
+    `RN014_DiaSemCotacao_UsaAUltimaAnterior` (30,00 EUR em 18/07 → 178,80, 17/07); `RN014_MoedaForaDaTabela_SemTaxa` (GBP);
+    `RN014_AntesDaPrimeiraCotacao_SemTaxa` (10,00 USD em 10/07); `RN014_Brl_NaoConverte`; `RN014_MoedaMinuscula_Aceita`;
+    `RN001_Conversao_ArredondaUmaVez` (0,01 USD a 5,50 → 0,06); `RN014_CotacaoPorMoeda` (dia com USD e sem EUR usa o EUR anterior)
+
+- [ ] **T-025** — Recusa moeda sem taxa e despesa anterior à vigência
+  - **Atende:** RN-014 (recusa), RN-015, RN-009 (hospedagem sem taxa ou fora da vigência não comprova viagem); AMB-032, AMB-034; DT-011, DT-012
+  - **Depende de:** T-024 · **paralela com T-026**
+  - **Aceite:** `RN014_RegraMoedaComTaxa_RecusaComOModelo` (texto exato, `valor_solicitado` nulo, `limite_aplicado` nulo);
+    `RN015_AnteriorAVigencia_Recusa` (30/06 com vigência 01/07); `RN015_NaDataDeVigencia_Processa` (01/07);
+    `RN015_Hospedagem_ForaDaVigencia_NaoComprovaViagem`; `RN009_HospedagemSemTaxa_NaoComprovaViagem`
+
+- [ ] **T-026** — Categoria, nota e limites pela política aplicada
+  - **Atende:** RN-005, RN-007, RN-010, RN-011; AMB-026, AMB-027, AMB-030
+  - **Depende de:** T-022 · **paralela com T-025**
+  - **Altera:** `RegraCategoriaDaPolitica` (categoria fora ou com limite zero), `RegraNotaFiscal` (piso da política, valor em BRL),
+    `AplicadorLimites` (limite diário e da diária da política; acréscimo só para `alimentacao` e `transporte_urbano`; sem 60/80/250 literais)
+  - **Aceite:** `RN005_LimiteZero_RecusaComModeloProprio` (hospedagem em `CC-ENG-PLATAFORMA`: `recusado`, nunca `parcial`);
+    `RN005_LimiteZero_HospedagemComprovaViagem`; `RN005_CategoriaNovaForaDoCentro_Recusa` (f-003);
+    `RN007_PisoDaPolitica_ComparaEmBrl` (40,00 USD sem nota = R$ 220,00 → recusado);
+    `RN010_Representacao_Limite300_ENaoAmplia` (R$ 340,00 em dia de viagem → R$ 300,00);
+    `RN010_AlimentacaoEmViagem_AmplificaPeloPercentualDoArquivo` (R$ 135,00); `RN010_AcrescimoZero_NaoAmplia`;
+    `RN011_LimiteDaDiariaDaPolitica` (R$ 400,00 × 3 = R$ 1.200,00)
+
+- [ ] **T-027** — Duplicata considera moeda e valor original
+  - **Atende:** RN-006; AMB-030
+  - **Depende de:** T-021 · **paralela**
+  - **Aceite:** `RN006_MoedasDiferentes_NaoSaoDuplicatas` (10,00 EUR e 10,00 USD); `RN006_MesmaMoedaEValor_Duplicata`;
+    `RN006_BrlAusenteEBrlExplicito_SaoIguais`
+
+- [ ] **T-028** — `Motor` na ordem da seção 8 da spec 2.0, com política aplicada e totais
+  - **Atende:** spec 4.2 (totais, `politica`) e seção 8; RN-013 a RN-015, RN-009
+  - **Depende de:** T-022 a T-027 · **sequencial**
+  - **Altera:** `Motor` (recebe `Politica` e `TabelaCambio`; resolve a política do centro de custo, converte, 9 regras na ordem da seção 8, `Resumo` ignorando itens sem valor em BRL)
+  - **Aceite:** `Motor_Ordem_MoedaSemTaxaAntesDeTudo`; `Motor_Ordem_VigenciaDepoisDoPeriodo`;
+    `Motor_Totais_ItemSemTaxaFicaFora`; `Motor_PoliticaAplicada_VaiNoResultado`; `Exemplo_ItensETotais_ConformeSecao9` continua verde
+
+- [ ] **T-029** — Leitura de `moeda` e saída com campos de moeda e bloco `politica`
+  - **Atende:** spec 4.1, 4.2; RN-012 (`moeda`), AMB-033
+  - **Depende de:** T-021 · **paralela**
+  - **Aceite:** `RN012_Moeda_AusenteENulaValemBrl`; `RN012_Moeda_VaziaOuInvalida_Rejeita` (`""`, `"EURO"`);
+    `Saida_TemMoedaValorOriginalTaxaEDataTaxa`; `Saida_ValorSolicitadoNulo_EmMoedaSemTaxa`;
+    `Saida_BlocoPolitica_VersaoVigenciaOrigemELimites`; `Saida_Motivos_NovosComoNaSpec`
+
+- [ ] **T-030** — Comando `calcular` com `--politica` e `--cambio` obrigatórios
+  - **Atende:** spec seção 4; RN-012; AMB-031; plano DT-005, DT-010
+  - **Depende de:** T-023, T-028, T-029 · **sequencial**
+  - **Aceite:** `Cli_SemPolitica_Codigo2_PoliticaNaoInformada`; `Cli_SemCambio_Codigo2_CambioNaoInformado`;
+    `Cli_PoliticaInvalida_Codigo1_NaoGrava`; `Cli_CambioInvalido_Codigo1_NaoGrava`; `Cli_EntradaValida_GravaECodigo0` com os quatro argumentos
+
+- [ ] **T-031** — Testes de aceitação do envelope e do exemplo com as duas políticas
+  - **Atende:** spec 7 (casos novos) e 9 (tabelas 9.1 a 9.4); todas as RN da fase
+  - **Depende de:** T-030 · **paralela com T-032**
+  - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` com `exemplos/politica-v3.json` (815,43); `Exemplo_PoliticaV4_ConformeTabela92`
+    (351,43); `Envelope_Rafael_ConformeTabela93` (1.948,26; solicitado 2.457,52); `Envelope_Dani_ConformeTabela94` (373,76);
+    um teste por linha nova da seção 7; `Envelope_DuasExecucoes_MesmaSaida`. Esperados copiados da spec.
+
+- [ ] **T-032** — README e `CLAUDE.md` para a política em arquivo
+  - **Atende:** entregáveis do desafio; D-006
+  - **Depende de:** T-030 · **paralela com T-031**
+  - **Aceite:** o README traz o comando novo, os códigos de saída e os formatos de política e de câmbio; `CLAUDE.md`
+    com o comando atual, sem `Politica.V3`, e a seção "Fora de escopo" igual à seção 3 da spec; o README roda o exemplo
 
 ---
 
@@ -285,16 +388,19 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
-| RN-001 | AMB-016 | T-003 | T-003, T-018 | [x] |
+| RN-001 | AMB-016, AMB-030 | T-003, T-024 | T-003, T-018, T-024, T-031 | [ ] |
 | RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [x] |
-| RN-003 | AMB-015 | T-006 | T-006, T-018 | [x] |
+| RN-003 | AMB-015 | T-006, T-028 | T-006, T-018, T-031 | [ ] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
-| RN-005 | — | T-008 | T-008 | [x] |
-| RN-006 | AMB-011, AMB-012, AMB-024 | T-010, T-020 | T-010, T-018, T-020 | [x] |
-| RN-007 | AMB-004, AMB-005, AMB-024 | T-009, T-020 | T-009, T-018, T-020 | [x] |
+| RN-005 | AMB-026 | T-008, T-026 | T-008, T-026, T-031 | [ ] |
+| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030 | T-010, T-020, T-027 | T-010, T-018, T-020, T-027, T-031 | [ ] |
+| RN-007 | AMB-004, AMB-005, AMB-024, AMB-030 | T-009, T-020, T-026 | T-009, T-018, T-020, T-026, T-031 | [ ] |
 | RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [x] |
-| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024 | T-012, T-020 | T-012, T-018, T-020 | [x] |
-| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017 | T-013 | T-013, T-018 | [x] |
-| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014 | T-014, T-018 | [x] |
-| RN-012 | — | T-004 | T-004, T-016 | [x] |
-| Spec 4.3 (justificativas) | — | T-002, T-020 | T-002, T-017, T-020 | [x] |
+| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024, AMB-034 | T-012, T-020, T-025 | T-012, T-018, T-020, T-025, T-031 | [ ] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027 | T-013, T-026 | T-013, T-018, T-026, T-031 | [ ] |
+| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014, T-026 | T-014, T-018, T-026, T-031 | [ ] |
+| RN-012 | AMB-031, AMB-033 | T-004, T-023, T-029, T-030 | T-004, T-016, T-023, T-029, T-030 | [ ] |
+| RN-013 | AMB-025 | T-022, T-028 | T-022, T-028, T-031 | [ ] |
+| RN-014 | AMB-028, AMB-029, AMB-030 | T-024, T-025 | T-024, T-025, T-031 | [ ] |
+| RN-015 | AMB-032 | T-025 | T-025, T-031 | [ ] |
+| Spec 4.3 (justificativas) | — | T-002, T-020, T-021 | T-002, T-017, T-020, T-021 | [ ] |
