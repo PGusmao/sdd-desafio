@@ -1,6 +1,6 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 1.3 · **Baseado na spec:** 1.5
+**Versão:** 2.0 · **Baseado na spec:** 2.0
 
 > Este arquivo define o COMO. Regra de negócio nova não entra aqui: vai para a `spec.md`.
 
@@ -8,33 +8,34 @@
 
 ## 1. Stack
 
-| Escolha              | O quê                                                           | Por quê                                                                        | O que descartei e por quê                                                                                 |
-| -------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Linguagem            | C# sobre .NET 10                                                | Tipo `decimal` nativo, tipagem forte e SDK já instalado                        | Python, Node e Go: não são a escolha do autor; Node e Go ainda não têm decimal nativo                     |
-| Testes               | xUnit                                                           | Padrão do ecossistema; `[Theory]` cobre fronteiras com vários valores          | MSTest e NUnit: sem vantagem para este caso                                                               |
-| Parsing/validação    | `System.Text.Json` (`JsonDocument`) com validação escrita à mão | Permite citar o campo exato no erro (RN-012) e lê número direto como `decimal` | Desserialização automática (mensagens genéricas); biblioteca de validação (dependência a mais)            |
-| Aritmética monetária | `decimal`, `Math.Round(v, 2, MidpointRounding.AwayFromZero)`    | Exato em base 10                                                               | `double` (erro de ponto flutuante em dinheiro); centavos inteiros (conversão sem ganho havendo `decimal`) |
-| Linha de comando     | Leitura manual dos argumentos                                   | É um único comando com dois parâmetros                                         | `System.CommandLine`: dependência desproporcional                                                         |
+| Escolha              | O quê                                                                                                      | Por quê                                                                        | O que descartei e por quê                                                                                 |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Linguagem            | C# sobre .NET 10                                                                                           | Tipo `decimal` nativo, tipagem forte e SDK já instalado                        | Python, Node e Go: não são a escolha do autor; Node e Go ainda não têm decimal nativo                     |
+| Testes               | xUnit                                                                                                      | Padrão do ecossistema; `[Theory]` cobre fronteiras com vários valores          | MSTest e NUnit: sem vantagem para este caso                                                               |
+| Parsing/validação    | `System.Text.Json` (`JsonDocument`) com validação escrita à mão, para a solicitação, a política e o câmbio | Permite citar o campo exato no erro (RN-012) e lê número direto como `decimal` | Desserialização automática (mensagens genéricas); biblioteca de validação (dependência a mais)            |
+| Aritmética monetária | `decimal`, `Math.Round(v, 2, MidpointRounding.AwayFromZero)`                                               | Exato em base 10                                                               | `double` (erro de ponto flutuante em dinheiro); centavos inteiros (conversão sem ganho havendo `decimal`) |
+| Linha de comando     | Leitura manual dos argumentos                                                                              | É um único comando com dois parâmetros                                         | `System.CommandLine`: dependência desproporcional                                                         |
 
 O código de produção não usa pacote externo; só o projeto de testes.
 
 ### Comandos
 
-| Ação                   | Comando                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Compilar               | `dotnet build`                                                                                                      |
-| Rodar                  | `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --output resultado.json` |
-| Testar                 | `dotnet test`                                                                                                       |
-| Testar uma regra       | `dotnet test --filter "FullyQualifiedName~RN010"`                                                                   |
-| Formatar (verificação) | `dotnet format --verify-no-changes`                                                                                 |
+| Ação                   | Comando                                                                                                                                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compilar               | `dotnet build`                                                                                                                                                                            |
+| Rodar                  | `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-v3.json --cambio Envelope-02/cambio.json --output resultado.json` |
+| Testar                 | `dotnet test`                                                                                                                                                                             |
+| Testar uma regra       | `dotnet test --filter "FullyQualifiedName~RN010"`                                                                                                                                         |
+| Formatar (verificação) | `dotnet format --verify-no-changes`                                                                                                                                                       |
 
 ## 2. Arquitetura
 
 ```
-arquivo JSON → Leitor/Validador → Motor → Escritor → arquivo JSON
-                  (Cli)           (Core)    (Cli)
-                                    ↑
-                                 Política
+despesas.json ─┐
+politica.json ─┼→ Leitores/Validadores → Motor → Escritor → resultado.json
+cambio.json  ──┘        (Cli)            (Core)    (Cli)
+                                  ↑
+                    Politica + TabelaCambio (dados, entram por parâmetro)
 ```
 
 ```
@@ -46,53 +47,71 @@ tests/
   Reembolso.Tests/
 ```
 
-| Peça                          | Faz                                                                                                     | Regras          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------- | --------------- |
-| `LeitorSolicitacao` (Cli)     | Lê o JSON, valida e monta a `Solicitacao`                                                               | RN-012          |
-| `Normalizador` (Core)         | Arredonda valores e padroniza categorias; gera também a chave padronizada do fornecedor                 | RN-001, RN-002  |
-| `CalendarioViagem` (Core)     | Extrai diárias (padrão da seção 4.1; `null` se inválida) e apura os dias de viagem, ignorando cópias    | RN-008, RN-009  |
-| `ResolvedorDuplicatas` (Core) | Indica, para cada cópia, qual despesa foi mantida (na hospedagem, olhando as diárias) e se herda a nota | RN-006          |
-| Regras eliminatórias (Core)   | Valor, período, categoria, duplicata, nota, diárias                                                     | RN-003 a RN-008 |
-| `AplicadorLimites` (Core)     | Consome o limite diário e o de hospedagem                                                               | RN-010, RN-011  |
-| `ModelosJustificativa` (Core) | Um método por modelo da spec 4.3; formata dinheiro e datas                                              | spec 4.3        |
-| `Motor` (Core)                | Orquestra a ordem da seção 8 da spec e soma os totais                                                   | —               |
-| `EscritorResultado` (Cli)     | Serializa o resultado                                                                                   | spec 4.2        |
+| Peça                          | Faz                                                                                                     | Regras                          |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `LeitorSolicitacao` (Cli)     | Lê o JSON, valida e monta a `Solicitacao` (inclui `moeda`)                                              | RN-012                          |
+| `LeitorPolitica` (Cli)        | Lê e valida o arquivo de política; monta a `Politica`                                                   | RN-012, RN-013                  |
+| `LeitorCambio` (Cli)          | Lê e valida o arquivo de câmbio; monta a `TabelaCambio`                                                 | RN-012, RN-014                  |
+| `ResolvedorPolitica` (Core)   | Monta a `PoliticaAplicada`: por categoria, a entrada do centro de custo ou a do `padrao`                | RN-013                          |
+| `ConversorMoeda` (Core)       | Converte para BRL com a taxa do dia ou a última anterior; marca o que não tem taxa                      | RN-014, RN-001                  |
+| `Normalizador` (Core)         | Arredonda valores e padroniza categorias; gera também a chave padronizada do fornecedor                 | RN-001, RN-002                  |
+| `CalendarioViagem` (Core)     | Extrai diárias (padrão da seção 4.1; `null` se inválida) e apura os dias de viagem, ignorando cópias    | RN-008, RN-009                  |
+| `ResolvedorDuplicatas` (Core) | Indica, para cada cópia, qual despesa foi mantida (na hospedagem, olhando as diárias) e se herda a nota | RN-006                          |
+| Regras eliminatórias (Core)   | Moeda sem taxa, valor, período, vigência, categoria, duplicata, nota, diárias                           | RN-003 a RN-008, RN-014, RN-015 |
+| `AplicadorLimites` (Core)     | Consome o limite diário e o de hospedagem                                                               | RN-010, RN-011                  |
+| `ModelosJustificativa` (Core) | Um método por modelo da spec 4.3; formata dinheiro e datas                                              | spec 4.3                        |
+| `Motor` (Core)                | Orquestra a ordem da seção 8 da spec e soma os totais                                                   | —                               |
+| `EscritorResultado` (Cli)     | Serializa o resultado, inclusive o bloco `politica` e os campos de moeda                                | spec 4.2                        |
 
 **Fronteiras:** `Reembolso.Core` não referencia JSON, arquivo, console, relógio nem cultura do
 sistema. A dependência é só `Cli → Core`, garantida pela referência entre projetos. Uma mudança
-de política deve tocar apenas o `Core`; uma mudança de formato, apenas o `Cli`.
+de política ou de câmbio toca só os arquivos de dados, sem recompilar; uma mudança de regra, apenas o `Core`; uma mudança de formato, apenas o `Cli`.
 
 ## 3. Modelo de dados
 
 Todos os tipos são `record` imutáveis.
 
-| Tipo                 | Campos principais                                                                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Solicitacao`        | `Colaborador`, `Periodo`, `IReadOnlyList<Despesa>`                                                                                                |
-| `Periodo`            | `Competencia`, `Inicio`, `Fim` (`DateOnly`)                                                                                                       |
-| `Despesa`            | `Id`, `Data`, `Categoria` (texto declarado), `Descricao`, `Fornecedor`, `Valor`, `TemNotaFiscal`                                                  |
-| `DespesaNormalizada` | a `Despesa`, `CategoriaPadronizada`, `ValorArredondado`, posição na entrada                                                                       |
-| `ResultadoItem`      | `Id`, `Data`, `Categoria`, `ValorSolicitado`, `ValorReembolsavel`, `Status`, `Motivo`, `Justificativa`, `EmViagem`, `LimiteAplicado` (`decimal?`) |
-| `Resultado`          | `Colaborador`, `Periodo`, `Resumo`, `IReadOnlyList<ResultadoItem>`                                                                                |
+| Tipo                 | Campos principais                                                                                                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Solicitacao`        | `Colaborador`, `Periodo`, `IReadOnlyList<Despesa>`                                                                                                                                                           |
+| `Periodo`            | `Competencia`, `Inicio`, `Fim` (`DateOnly`)                                                                                                                                                                  |
+| `Despesa`            | `Id`, `Data`, `Categoria` (texto declarado), `Descricao`, `Fornecedor`, `Valor` (na moeda), `Moeda` (`BRL` se ausente ou nula), `TemNotaFiscal`                                                              |
+| `DespesaNormalizada` | a `Despesa`, `CategoriaPadronizada`, `ValorOriginal` (arredondado), `ValorArredondado` (**em BRL**, `null` sem taxa), `Taxa`, `DataTaxa`, posição                                                            |
+| `ResultadoItem`      | `Id`, `Data`, `Categoria`, `Moeda`, `ValorOriginal`, `Taxa`, `DataTaxa`, `ValorSolicitado` (`decimal?`), `ValorReembolsavel`, `Status`, `Motivo`, `Justificativa`, `EmViagem`, `LimiteAplicado` (`decimal?`) |
+| `Resultado`          | `Colaborador`, `Periodo`, `PoliticaAplicada`, `Resumo`, `IReadOnlyList<ResultadoItem>`                                                                                                                       |
 
 - `Status` e `Motivo` são `enum`; o texto da saída é definido no `EscritorResultado`.
 - A categoria padronizada continua sendo texto, porque a saída precisa mostrar também as que
   estão fora da política (ex.: `coworking`).
 - A `Justificativa` é montada no `Core`, por quem decidiu, pois é quem tem os números.
 
-## 4. Como a política é representada
+## 4. Como a política e o câmbio são representados
 
-Um único objeto `Politica`, entregue ao `Motor` por parâmetro:
+A política é **dado lido de arquivo** (spec 4.1.1), não código. Dois objetos entram no `Motor` por parâmetro:
 
-| Propriedade                              | Valor v3                             |
-| ---------------------------------------- | ------------------------------------ |
-| Limite diário por categoria              | alimentação 60; transporte urbano 80 |
-| Limite por diária de hospedagem          | 250                                  |
-| Piso de nota fiscal (estritamente acima) | 100                                  |
-| Fator de viagem                          | 1,5                                  |
-| Categorias ampliadas em viagem           | alimentação, transporte urbano       |
+| Tipo              | Conteúdo                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Politica`        | `Versao`, `Vigencia` (`DateOnly`), `PisoNotaFiscal`, `AcrescimoViagemPercentual`, `Padrao` e `CentrosCusto` (categoria padronizada → `LimiteCategoria`) |
+| `LimiteCategoria` | `Limite` (`decimal`) e `Periodicidade` (`enum`: `Dia`, `Diaria`)                                                                                        |
+| `TabelaCambio`    | data → moeda → taxa; `Taxa(moeda, data)` devolve a taxa e a data da cotação usada, ou `null`                                                            |
 
-`Politica.V3` é a única fonte desses números no código. Nenhuma regra usa valor literal.
+`ResolvedorPolitica.Resolver(politica, centroCusto)` devolve a `PoliticaAplicada` (RN-013): por categoria, o
+`LimiteCategoria` e a origem (`CentroCusto` ou `Padrao`), mais o centro de custo informado e a origem geral.
+A chave do centro de custo é o texto padronizado da RN-002. Toda regra e o `AplicadorLimites` consultam só a
+`PoliticaAplicada`; ninguém lê a `Politica` bruta.
+
+**Categorias.** Passam a ser texto padronizado (as chaves do arquivo); o `enum CategoriaPolitica` deixa de
+existir, porque `representacao` e qualquer categoria futura vêm do arquivo. `CategoriasPolitica` guarda
+só os nomes que a spec trata de modo especial: `hospedagem` (periodicidade `Diaria`, diárias da RN-008) e as
+duas ampliadas em viagem, `alimentacao` e `transporte_urbano` (AMB-027). O rótulo das justificativas fica no
+`ModelosJustificativa` (spec 4.3).
+
+**Números.** Nenhuma regra usa valor literal: limites, piso da nota e acréscimo vêm da `PoliticaAplicada`.
+Para os testes, `exemplos/politica-v3.json` reproduz a política do enunciado e `Envelope-02/politica-v4.json`
+é a do envelope; `Politica.V3` desaparece do código de produção.
+
+**Ampliação em viagem.** `limite × (1 + AcrescimoViagemPercentual / 100)` só para `alimentacao` e
+`transporte_urbano`, em dia de viagem. Os valores da v4 (50) dão 1,5, como antes.
 
 ### 4.1 Padrões de texto
 
@@ -148,13 +167,11 @@ mediador — não há banco, API nem casos de uso múltiplos. Projeto único —
 na disciplina.
 **Consequência:** testar regra não exige arquivo; uma integração nova pediria outro projeto.
 
-### DT-002 — Política como dado em código
+### DT-002 — Política como dado em código (revogada pela DT-010)
 
-**Contexto:** os limites são o que mais provavelmente muda.
-**Decisão:** objeto `Politica` tipado e injetado.
-**Alternativa descartada:** arquivo de configuração externo — nenhum requisito pede, e criaria um
-segundo lugar para a política divergir da spec.
-**Consequência:** mudar um número é uma linha; mudar sem recompilar não é possível.
+**Contexto:** a v3 tinha limites únicos e nenhum requisito pedia política externa.
+**Decisão original:** objeto `Politica` tipado e injetado, com `Politica.V3`.
+**Revogada em 2026-12-21:** o envelope do Dia 2 exige ler a política de fora (D-006). Ver DT-010.
 
 ### DT-003 — Regras em sequência explícita
 
@@ -236,6 +253,39 @@ regras — esconderia a mudança e a entrada deixaria de ser a que o usuário la
 **Consequência:** `ResolvedorDuplicatas` (T-010) passa a depender de `ExtrairDiarias` (T-011);
 `Motor` e `ApurarDiasDeViagem` usam o mesmo resultado. Tudo isso fica na T-020.
 
+### DT-010 — Política e câmbio em arquivo, obrigatórios, validados no `Cli`
+
+**Contexto:** a spec 2.0 (RN-012, RN-013, AMB-031) manda ler a política e o câmbio de fora, sem valor
+embutido, e falhar sem eles.
+**Decisão:** `LeitorPolitica` e `LeitorCambio` (no `Cli`, como o `LeitorSolicitacao`) validam e montam
+`Politica` e `TabelaCambio`; `ComandoCalcular` exige `--politica` e `--cambio` (uso incorreto, código 2, com
+as mensagens `POLITICA_NAO_INFORMADA` e `CAMBIO_NAO_INFORMADO`). O `Core` só recebe objetos.
+**Alternativa descartada:** `Politica.V3` como padrão quando falta a opção — uma segunda fonte da política,
+o que a DT-002 já temia. Ler o arquivo dentro do `Core` — quebra a fronteira da seção 2.
+**Consequência:** mudar limite, piso, acréscimo ou taxa é editar o arquivo; categoria nova com periodicidade
+`dia` não pede código. O comando da interface fixa ganha duas opções.
+
+### DT-011 — Conversão como etapa antes das regras, resolvida uma vez
+
+**Contexto:** a spec 2.0 (RN-014, seção 8) converte para BRL antes de qualquer regra e usa o valor em BRL
+em tudo, inclusive no piso da nota.
+**Decisão:** `Normalizador` continua arredondando e padronizando; `ConversorMoeda` roda em seguida e
+preenche `ValorArredondado` (BRL), `Taxa` e `DataTaxa` na `DespesaNormalizada`. Sem taxa, `ValorArredondado`
+fica `null` e `RegraMoedaComTaxa` (a primeira da lista do `Motor`) elimina o item com `MOEDA_SEM_TAXA`. As
+demais regras só veem despesas com valor em BRL.
+**Alternativa descartada:** converter dentro de cada regra — a taxa seria buscada em vários lugares. Converter
+no leitor — o `Cli` conheceria regra de negócio, e o `Core` não teria como testá-la sem arquivo.
+**Consequência:** a única regra que lê `Moeda` e `TabelaCambio` é a conversão; `RegraDuplicata` compara moeda
+e valor original, por isso `ValorOriginal` existe.
+
+### DT-012 — Vigência como regra eliminatória
+
+**Contexto:** a spec 2.0 (RN-015) recusa despesa anterior à vigência, logo depois do período.
+**Decisão:** `RegraVigencia : IRegraEliminatoria` na posição 4 da lista do `Motor`, com
+`Motivo.LancamentoForaDaPoliticaVigente`; a hospedagem recusada por ela não comprova viagem.
+**Alternativa descartada:** validar no leitor — rejeitaria a solicitação inteira.
+**Consequência:** `CalendarioViagem.ApurarDiasDeViagem` recebe a vigência para não contar essa hospedagem.
+
 ## 6. Estratégia de testes
 
 - **Nível:** maioria unitária sobre o `Core` (uma classe por regra); poucos testes de leitura e
@@ -247,18 +297,21 @@ regras — esconderia a mudança e a entrada deixaria de ser a que o usuário la
   o teste do exemplo confere também `em_viagem` e `limite_aplicado` da tabela da seção 9.
 - **Padrões de texto:** as tabelas de exemplos da RN-002 e da RN-008 viram `[Theory]`, uma linha
   por exemplo.
-- **Critério geral:** `despesas-exemplo.json` é comparado, item a item e nos totais, com a tabela
-  da seção 9 da spec (total reembolsável R$ 815,43). Os valores esperados vêm da spec, nunca de
+- **Critério geral:** `despesas-exemplo.json`, com `exemplos/politica-v3.json`, é comparado, item a item e nos
+  totais, com a tabela 9.1 da spec (total reembolsável R$ 815,43); as tabelas 9.2 a 9.4 comparam o exemplo e os
+  dois arquivos do envelope com a política v4 (`Envelope-02/`). Os valores esperados vêm da spec, nunca de
   uma execução do próprio sistema.
 - **Nomenclatura:** `RN007_SemNota_100e01_Recusa`, `RN010_ItemRecusado_NaoConsomeLimite`. O
   prefixo liga o teste à regra; as `AMB` chegam ao teste pela "Regra afetada".
 
 ## 7. Riscos
 
-| Risco                                                                         | Probabilidade | O que faço se acontecer                                                                   |
-| ----------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------- |
-| Mudança do dia 2 não cabe no modelo (ex.: campo novo ou regra entre despesas) | Média         | Spec e `DECISIONS.md` primeiro; ajustar o tipo ou incluir um pré-cálculo como o de viagem |
-| Descrição de diárias fora do padrão previsto                                  | Média         | Vale 1 diária (RN-008); se o padrão mudar, muda na spec antes                             |
-| Número solto lido como diárias (`dia 22 noite`); a maior ocorrência vence     | Baixa         | Aceito (decisão do autor, D-005); o teto são os dias do período                           |
-| Ambiente de correção sem .NET 10                                              | Baixa         | README declara o pré-requisito e a versão                                                 |
-| Decisão "a revisar" da spec ser alterada                                      | Média         | Cada uma está isolada numa regra; ajustar teste e regra correspondente                    |
+| Risco                                                                         | Probabilidade | O que faço se acontecer                                                                           |
+| ----------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
+| Mudança do dia 2 não cabe no modelo (ex.: campo novo ou regra entre despesas) | Média         | Spec e `DECISIONS.md` primeiro; ajustar o tipo ou incluir um pré-cálculo como o de viagem         |
+| Arquivo de política ou de câmbio com formato diferente do da spec 4.1         | Média         | `LeitorPolitica` e `LeitorCambio` rejeitam citando o campo (RN-012); o formato muda na spec antes |
+| Taxa desatualizada: a última cotação anterior pode ter muitos dias            | Baixa         | `data_taxa` na saída mostra a cotação usada; limite de dias fica como pergunta ao RH              |
+| Descrição de diárias fora do padrão previsto                                  | Média         | Vale 1 diária (RN-008); se o padrão mudar, muda na spec antes                                     |
+| Número solto lido como diárias (`dia 22 noite`); a maior ocorrência vence     | Baixa         | Aceito (decisão do autor, D-005); o teto são os dias do período                                   |
+| Ambiente de correção sem .NET 10                                              | Baixa         | README declara o pré-requisito e a versão                                                         |
+| Decisão "a revisar" da spec ser alterada                                      | Média         | Cada uma está isolada numa regra; ajustar teste e regra correspondente                            |
