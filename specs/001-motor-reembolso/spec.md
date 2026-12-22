@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 2.3 · **Status:** rascunho · **Última alteração:** 2026-12-22
+**Versão:** 2.3 · **Status:** aprovada · **Última alteração:** 2026-12-22
 
 ---
 
