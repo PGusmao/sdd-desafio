@@ -10,6 +10,37 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-009 — Viagem amplia também a `representacao` (spec 2.0 → 2.1) · `2026-12-22`
+
+**Gatilho:** o autor releu o requisito ("Colaborador em viagem tem limites ampliados em 50%") e voltou atrás
+da decisão da D-006, que mantinha `representacao` sem ampliação.
+
+**O que mudou na spec:**
+
+| Regra             | De                                                              | Para                                                                        |
+| ----------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| RN-010, AMB-027   | Só alimentação e transporte urbano ampliam; `representacao` não | Toda categoria de periodicidade `dia` amplia; a hospedagem (`diaria`) nunca |
+| AMB-008           | "só alimentação e transporte urbano"                            | Os limites diários; a hospedagem continua de fora                           |
+| Seção 7, seção 10 | `representacao` R$ 340,00 em viagem → `parcial`, R$ 300,00      | `aprovado`, R$ 340,00, `limite_aplicado` R$ 450,00                          |
+
+**Por quê:** o texto do RH fala em "limites" sem restringir categorias, e a lista de duas categorias só existia
+por herança da v3. Usar a periodicidade que o arquivo já traz tira a lista do código: uma categoria diária nova
+na política passa a ser ampliada sem alterar o `Core`.
+
+**O que isso invalidou:** nada que já exista em código. As tabelas 9.1 a 9.4 **não mudam**: nenhuma
+`representacao` do envelope cai em dia de viagem (e-001 é de 13/07; e-006 não tem taxa; f-003 é recusada).
+O plano 2.1 tira de `CategoriasPolitica` a lista de categorias ampliadas.
+
+**Risco aceito:** toda categoria `dia` futura é ampliada por padrão; se o RH quiser uma exceção, o arquivo
+precisará de um campo próprio (seção 10).
+
+**Tasks afetadas:** T-026 (aceite: `RN010_Representacao_EmViagem_Amplia` e `RN010_Hospedagem_NuncaAmplia`);
+nenhuma outra, pois a T-026 ainda não foi executada.
+
+**Custo:** 4 arquivos de documentação (`spec.md`, `plan.md`, `tasks.md`, `DECISIONS.md`).
+
+---
+
 ## D-008 — Envelope, item C (aprovação acima de R$ 500) não entra (spec 1.5 → 2.0) · `2026-12-21`
 
 **Gatilho:** o item C do envelope do Dia 2 é opcional: itens com valor reembolsável acima de R$ 500
@@ -114,7 +145,7 @@ valor padrão embutido seria uma segunda fonte da política, o que a DT-002 já 
 rodar com `exemplos/politica-v3.json`.
 
 **Risco aceito:** o critério de ampliar só alimentação e transporte urbano continua vindo do código e não do
-arquivo (o arquivo traz só o percentual); a vigência não tem data de fim.
+arquivo (o arquivo traz só o percentual; revisto na D-009); a vigência não tem data de fim.
 
 **Tasks afetadas:** T-021 a T-032 (novas); T-002, T-003, T-004, T-005, T-008, T-009, T-010, T-013, T-014,
 T-015, T-016, T-017 e T-018 têm código ou testes alterados.

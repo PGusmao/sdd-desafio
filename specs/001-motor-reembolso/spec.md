@@ -1,6 +1,6 @@
 # Spec — Motor de Cálculo de Reembolso
 
-**Versão:** 2.0 · **Status:** rascunho · **Última alteração:** 2026-12-21
+**Versão:** 2.1 · **Status:** rascunho · **Última alteração:** 2026-12-22
 
 ---
 
@@ -385,9 +385,10 @@ viagem, com a quantidade de diárias dela.
 ### RN-010 — Limites diários
 
 **Regra:** nas categorias de periodicidade `dia` da política aplicada (RN-013), o limite é por data e por
-categoria, somando todas as despesas daquele dia. Em dia de viagem (RN-009), o limite de `alimentacao` e de
-`transporte_urbano` é ampliado pelo `acrescimo_em_viagem_percentual` da política (50% na v4: R$ 60,00 viram
-R$ 90,00); as demais categorias, como `representacao`, **não** são ampliadas (AMB-027). O limite é consumido na ordem da entrada: paga-se cada item até o que resta; o excedente é
+categoria, somando todas as despesas daquele dia. Em dia de viagem (RN-009), o limite de toda categoria de
+periodicidade `dia` (alimentação, transporte urbano, `representacao`...) é ampliado pelo
+`acrescimo_em_viagem_percentual` da política (50% na v4: R$ 60,00 viram R$ 90,00 e R$ 300,00 viram R$ 450,00;
+AMB-027). O limite da diária da hospedagem nunca é ampliado (RN-011). O limite é consumido na ordem da entrada: paga-se cada item até o que resta; o excedente é
 cortado. Itens recusados ou ignorados por outra regra não consomem limite.
 **Origem:** política do RH, itens 1, 2, 4 e 6; política v4 (AMB-001, AMB-002, AMB-003, AMB-008, AMB-027)
 **Aceite:** com o `padrao`, em 03/07, `d-001` (R$ 72,50) paga R$ 60,00 e `d-002` (R$ 38,00) paga R$ 0,00;
@@ -530,7 +531,7 @@ não confirmada.
 
 **Texto original do RH:** "limites ampliados em 50%"
 **O que não está claro:** inclui o limite de hospedagem?
-**Decisão:** só alimentação e transporte urbano.
+**Decisão:** os limites diários (periodicidade `dia`); o da hospedagem não (AMB-027 estende aos diários da política v4).
 **Justificativa:** senão a hospedagem ampliaria o próprio limite e R$ 250 nunca valeria.
 **Regra afetada:** RN-010, RN-011 · _Decidida_
 
@@ -734,10 +735,12 @@ modelo próprio de justificativa. A hospedagem continua comprovando viagem (RN-0
 
 **Texto original do RH:** "`CC-COMERCIAL` tem uma categoria nova, `representacao`... R$ 300 por dia."
 **O que não está claro:** o acréscimo de viagem (50%) vale para a categoria nova?
-**Decisão:** não. Só alimentação e transporte urbano são ampliados; hospedagem nunca (AMB-008). O percentual
-vem do arquivo; a lista de categorias ampliadas continua sendo da spec.
-**Justificativa:** decisão do autor: a ampliação não se estende a toda categoria de periodicidade `dia`.
-**Regra afetada:** RN-010 · _Decidida_
+**Decisão:** sim. Todo limite de periodicidade `dia` é ampliado em dia de viagem (alimentação, transporte urbano,
+`representacao` e qualquer categoria diária futura); a hospedagem, de periodicidade `diaria`, nunca (AMB-008).
+O percentual vem do arquivo. A versão 2.0 não ampliava a `representacao` (revisto em D-009).
+**Justificativa:** decisão do autor, ao reler o requisito: "limites ampliados em 50%" vale para os limites
+diários; usar a periodicidade do arquivo evita uma lista de categorias no código.
+**Regra afetada:** RN-010 · _Decidida_ (que toda categoria `dia` amplia, e não só as três conhecidas, _A revisar_)
 
 ### AMB-028 — Qual taxa vale em cada dia
 
@@ -848,7 +851,7 @@ normais. Sem data de fim. A regra vem logo depois do período (seção 8).
 | Categoria omitida no centro de custo      | hospedagem em `CC-ADM`                                                | Limite R$ 250,00 do `padrao`; `origem` `padrao`                        | RN-013         |
 | Categoria nova fora do centro de custo    | `representacao` em `CC-SUPORTE-N2`                                    | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`                               | RN-005, RN-013 |
 | Limite zero                               | hospedagem em `CC-ENG-PLATAFORMA`, com nota                           | `recusado`, `CATEGORIA_NAO_REEMBOLSAVEL`; comprova viagem              | RN-005, RN-009 |
-| Representação não é ampliada em viagem    | `representacao` R$ 340,00 em dia de viagem, `CC-COMERCIAL`            | `parcial`, R$ 300,00                                                   | RN-010         |
+| Representação é ampliada em viagem        | `representacao` R$ 340,00 em dia de viagem, `CC-COMERCIAL`            | `aprovado`, R$ 340,00; `limite_aplicado` R$ 450,00                     | RN-010         |
 | Despesa anterior à vigência               | vigência 01/07, despesa de 30/06 (período começa em 01/06)            | `recusado`, `LANCAMENTO_FORA_DA_POLITICA_VIGENTE`                      | RN-015         |
 | Despesa na data de vigência               | vigência 01/07, despesa de 01/07                                      | Processada pelas regras normais                                        | RN-015         |
 | Política não informada                    | sem `--politica`                                                      | Código 2, `POLITICA_NAO_INFORMADA`; sem resultado                      | RN-012         |
@@ -1009,5 +1012,5 @@ execução do sistema.
 | Sábado e feriado sem cotação: vale a última cotação anterior?                          | Vale (RN-014, AMB-028); a data usada vai na saída.                                                                        |
 | Item em moeda sem taxa deve ficar fora de `total_solicitado`?                          | Fica de fora, com `valor_solicitado` nulo (RN-014, AMB-029).                                                              |
 | A política tem fim de vigência? Despesa de competência anterior usa a política antiga? | Não há fim; despesa anterior à vigência é recusada (RN-015, AMB-032).                                                     |
-| A viagem amplia a `representacao`?                                                     | Não amplia (RN-010, AMB-027).                                                                                             |
+| A viagem amplia a `representacao`?                                                     | Amplia, como todo limite diário (RN-010, AMB-027, D-009).                                                                 |
 | Fila de aprovação de itens acima de R$ 500 (item C do envelope)?                       | Não implementada (seção 3, D-008): faltam `>` ou `≥`, base de comparação, efeito no limite do dia e nos totais.           |
