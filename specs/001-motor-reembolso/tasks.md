@@ -334,7 +334,7 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN015_Hospedagem_ForaDaVigencia_NaoComprovaViagem`; `RN009_HospedagemSemTaxa_NaoComprovaViagem`
   - **Commit:** 8d6a509
 
-- [ ] **T-026** — Categoria, nota e limites pela política aplicada
+- [x] **T-026** — Categoria, nota e limites pela política aplicada
   - **Atende:** RN-005, RN-007, RN-010, RN-011; AMB-026, AMB-027, AMB-030
   - **Depende de:** T-022 · **paralela com T-025**
   - **Altera:** `RegraCategoriaDaPolitica` (categoria fora ou com limite zero), `RegraNotaFiscal` (piso da política, valor em BRL),
@@ -345,6 +345,7 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN010_Representacao_EmViagem_Amplia` (R$ 340,00 em dia de viagem → aprovado, `limite_aplicado` R$ 450,00; fora de viagem → R$ 300,00); `RN010_Hospedagem_NuncaAmplia`;
     `RN010_AlimentacaoEmViagem_AmplificaPeloPercentualDoArquivo` (R$ 135,00); `RN010_AcrescimoZero_NaoAmplia`;
     `RN011_LimiteDaDiariaDaPolitica` (R$ 400,00 × 3 = R$ 1.200,00)
+  - **Commit:** d2d88ae
 
 - [x] **T-027** — Duplicata considera moeda e valor original
   - **Atende:** RN-006; AMB-030
