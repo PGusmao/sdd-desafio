@@ -307,7 +307,7 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN013_CentroDeCusto_ComparaPadronizado` (`cc-comercial`); `RN013_Origem_PorCategoriaEGeral`
   - **Commit:** 72eb9ee
 
-- [ ] **T-023** — Lê e valida os arquivos de política e de câmbio; cria `exemplos/politica-v3.json`
+- [x] **T-023** — Lê e valida os arquivos de política e de câmbio; cria `exemplos/politica-v3.json`
   - **Atende:** RN-012 (arquivos), spec 4.1.1 e 4.1.2; AMB-031; DT-010
   - **Depende de:** T-021 · **paralela**
   - **Aceite:** `RN012_Politica_LeArquivoV4` (valores de `Envelope-02/politica-v4.json`); `RN012_Politica_LimiteNegativo_Rejeita`;
@@ -315,6 +315,7 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN012_Politica_MoedaBaseNaoBRL_Rejeita`; `RN012_Politica_CampoAusente_CitaOCampo`; `RN012_Cambio_LeArquivo`;
     `RN012_Cambio_TaxaNaoPositiva_Rejeita`; `RN012_Cambio_DataInvalida_Rejeita`;
     `Politica_V3Arquivo_TemOsNumerosDoEnunciado` (60, 80, 250, nota 100, 50%)
+  - **Commit:** f9f06cf
 
 - [x] **T-024** — Converte moeda estrangeira para BRL
   - **Atende:** RN-014, RN-001; AMB-028, AMB-029, AMB-030; plano DT-011
