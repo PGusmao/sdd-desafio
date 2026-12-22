@@ -465,7 +465,7 @@ A spec 2.3 (D-013, AMB-038 a AMB-044) corrige sete lacunas achadas depois das T-
 faixas e `competencia` no formato. O paralelismo está na tabela da seção "Ordem de execução": T-036 e T-039 não
 mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, T-040 e T-041 só dependem da T-037.
 
-- [ ] **T-036** — Limite ampliado em viagem arredondado; `limite` e piso com no máximo duas casas
+- [x] **T-036** — Limite ampliado em viagem arredondado; `limite` e piso com no máximo duas casas
   - **Atende:** RN-001, RN-010, RN-012, spec 4.1.1, 4.2 e seção 9 (soma exata); AMB-038; D-013; plano DT-017
   - **Depende de:** T-035 · **paralela com T-039**
   - **Altera:** `AplicadorLimites` (o limite diário ampliado passa por `Math.Round(v, 2, AwayFromZero)` antes de
@@ -480,6 +480,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     um centro de custo); `RN012_Politica_LimiteComZerosADireita_Aceita` (60.000);
     `RN012_Politica_PisoComTresCasas_RejeitaCitandoOCampo` (100.005); as tabelas 9.1 a 9.4 continuam verdes;
     `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
+  - **Commit:** f792869
 
 - [ ] **T-037** — Faixas de valor e data e falha inesperada como erro de entrada (código 1)
   - **Atende:** RN-012, spec 4, 4.1.3 e seção 9 (critério de exceção); AMB-039; D-013; plano DT-018
