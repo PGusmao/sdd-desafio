@@ -344,11 +344,12 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN010_AlimentacaoEmViagem_AmplificaPeloPercentualDoArquivo` (R$ 135,00); `RN010_AcrescimoZero_NaoAmplia`;
     `RN011_LimiteDaDiariaDaPolitica` (R$ 400,00 × 3 = R$ 1.200,00)
 
-- [ ] **T-027** — Duplicata considera moeda e valor original
+- [x] **T-027** — Duplicata considera moeda e valor original
   - **Atende:** RN-006; AMB-030
   - **Depende de:** T-021 · **paralela**
   - **Aceite:** `RN006_MoedasDiferentes_NaoSaoDuplicatas` (10,00 EUR e 10,00 USD); `RN006_MesmaMoedaEValor_Duplicata`;
     `RN006_BrlAusenteEBrlExplicito_SaoIguais`
+  - **Commit:** fe9dff8
 
 - [ ] **T-028** — `Motor` na ordem da seção 8 da spec 2.0, com política aplicada e totais
   - **Atende:** spec 4.2 (totais, `politica`) e seção 8; RN-013 a RN-015, RN-009
