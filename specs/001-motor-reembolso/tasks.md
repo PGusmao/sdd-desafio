@@ -510,7 +510,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     comportamento que já existia, agora testado); `RN005_CategoriaVaziaDeDespesa_ContinuaForaDaPolitica`
     (`categoria: ""` → `CATEGORIA_NAO_REEMBOLSAVEL`, solicitação aceita); `dotnet test` verde.
 
-- [ ] **T-039** — Despesa `ignorado` não entra na detecção de duplicata
+- [x] **T-039** — Despesa `ignorado` não entra na detecção de duplicata
   - **Atende:** RN-003, RN-006, seção 8; AMB-041; D-013; plano DT-020
   - **Depende de:** T-035 · **paralela com T-036**
   - **Altera:** `ResolvedorDuplicatas` (filtra, antes de agrupar, as despesas com valor em BRL zero ou negativo, pelo
@@ -521,6 +521,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     `RN006_ChaveContinuaOValorOriginalArredondado` (0,004 USD e 0,0041 USD, ambos R$ 0,02, são duplicatas);
     `RN006_SemTaxa_ContinuaComAMoedaSemTaxaAntes` (duas GBP iguais: `MOEDA_SEM_TAXA` nas duas); as tabelas 9.1 a 9.4
     continuam verdes; `dotnet test` verde.
+  - **Commit:** 530a0a6
 
 - [ ] **T-040** — Competência `AAAA-MM`; cotação sem prazo de antiguidade
   - **Atende:** RN-012, RN-014, spec 4.1; AMB-042, AMB-043; D-013; plano DT-021
