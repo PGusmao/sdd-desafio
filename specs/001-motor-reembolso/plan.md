@@ -1,6 +1,6 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 2.1 · **Baseado na spec:** 2.1
+**Versão:** 2.2 · **Baseado na spec:** 2.2
 
 > Este arquivo define o COMO. Regra de negócio nova não entra aqui: vai para a `spec.md`.
 
@@ -20,13 +20,13 @@ O código de produção não usa pacote externo; só o projeto de testes.
 
 ### Comandos
 
-| Ação                   | Comando                                                                                                                                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compilar               | `dotnet build`                                                                                                                                                                            |
-| Rodar                  | `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-v3.json --cambio Envelope-02/cambio.json --output resultado.json` |
-| Testar                 | `dotnet test`                                                                                                                                                                             |
-| Testar uma regra       | `dotnet test --filter "FullyQualifiedName~RN010"`                                                                                                                                         |
-| Formatar (verificação) | `dotnet format --verify-no-changes`                                                                                                                                                       |
+| Ação                   | Comando                                                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compilar               | `dotnet build`                                                                                                                                                                                |
+| Rodar                  | `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-padrao.json --cambio Envelope-02/cambio.json --output resultado.json` |
+| Testar                 | `dotnet test`                                                                                                                                                                                 |
+| Testar uma regra       | `dotnet test --filter "FullyQualifiedName~RN010"`                                                                                                                                             |
+| Formatar (verificação) | `dotnet format --verify-no-changes`                                                                                                                                                           |
 
 ## 2. Arquitetura
 
@@ -107,8 +107,8 @@ ampliado em viagem não é lista de nomes: é a periodicidade `Dia` (AMB-027, D-
 `ModelosJustificativa` (spec 4.3).
 
 **Números.** Nenhuma regra usa valor literal: limites, piso da nota e acréscimo vêm da `PoliticaAplicada`.
-Para os testes, `exemplos/politica-v3.json` reproduz a política do enunciado e `Envelope-02/politica-v4.json`
-é a do envelope; `Politica.V3` desaparece do código de produção.
+Não há política embutida nem valor padrão (D-012, DT-016). Para os testes, `exemplos/politica-padrao.json` (só
+`padrao`) e `Envelope-02/politica-v4.json` (com `centros_custo`) são os arquivos de referência.
 
 **Ampliação em viagem.** `limite × (1 + AcrescimoViagemPercentual / 100)` para toda categoria de
 periodicidade `Dia`, em dia de viagem; a `Diaria` (hospedagem) nunca. Os valores da v4 (50) dão 1,5, como antes.
@@ -169,8 +169,8 @@ na disciplina.
 
 ### DT-002 — Política como dado em código (revogada pela DT-010)
 
-**Contexto:** a v3 tinha limites únicos e nenhum requisito pedia política externa.
-**Decisão original:** objeto `Politica` tipado e injetado, com `Politica.V3`.
+**Contexto:** a política original tinha limites únicos e nenhum requisito pedia política externa.
+**Decisão original:** objeto `Politica` tipado e injetado, com os valores fixos no código.
 **Revogada em 2026-12-21:** o envelope do Dia 2 exige ler a política de fora (D-006). Ver DT-010.
 
 ### DT-003 — Regras em sequência explícita
@@ -260,7 +260,7 @@ embutido, e falhar sem eles.
 **Decisão:** `LeitorPolitica` e `LeitorCambio` (no `Cli`, como o `LeitorSolicitacao`) validam e montam
 `Politica` e `TabelaCambio`; `ComandoCalcular` exige `--politica` e `--cambio` (uso incorreto, código 2, com
 as mensagens `POLITICA_NAO_INFORMADA` e `CAMBIO_NAO_INFORMADO`). O `Core` só recebe objetos.
-**Alternativa descartada:** `Politica.V3` como padrão quando falta a opção — uma segunda fonte da política,
+**Alternativa descartada:** uma política embutida como padrão quando falta a opção — uma segunda fonte da política,
 o que a DT-002 já temia. Ler o arquivo dentro do `Core` — quebra a fronteira da seção 2.
 **Consequência:** mudar limite, piso, acréscimo ou taxa é editar o arquivo; categoria nova com periodicidade
 `dia` não pede código. O comando da interface fixa ganha duas opções.
@@ -286,6 +286,50 @@ e valor original, por isso `ValorOriginal` existe.
 **Alternativa descartada:** validar no leitor — rejeitaria a solicitação inteira.
 **Consequência:** `CalendarioViagem.ApurarDiasDeViagem` recebe a vigência para não contar essa hospedagem.
 
+### DT-013 — Percentual e taxa com no máximo duas casas decimais
+
+**Contexto:** a spec 2.2 (D-011, AMB-035, RN-012) limita a duas casas todo percentual e toda taxa, como os
+valores monetários.
+**Decisão:** `LeitorPolitica` (`acrescimo_em_viagem_percentual`) e `LeitorCambio` (cada taxa) leem o número como
+`decimal` e rejeitam, citando o campo, o que tem mais de duas casas: `Math.Round(v, 2, MidpointRounding.AwayFromZero) != v`
+(zeros à direita não contam, pois o `decimal` os ignora na comparação). O `Core` não revalida. O escritor emite
+`taxa_cambio` com duas casas (escala 2, por exemplo `v + 0.00m`: `5.9` sai `5.90`). `Formato.Percentual` escreve
+até duas casas, vírgula decimal e sem zeros à direita (`50`, `12,5`, `12,25`), em cultura fixa `pt-BR` (DT-004).
+**Alternativa descartada:** arredondar a taxa ou o percentual na leitura — esconderia o valor real e a conta
+usaria um número que o arquivo não tem. Aceitar qualquer precisão — o texto `{percentual}` e o `taxa_cambio`
+teriam formato aberto.
+**Consequência:** o `Core` continua sem validação de arquivo (DT-010); o arredondamento da conversão de moeda
+segue a RN-001, sobre o produto exato.
+
+### DT-014 — Ordem de leitura da CLI
+
+**Contexto:** a spec 2.2 (D-011, AMB-037) fixa a ordem em que os erros de entrada aparecem.
+**Decisão:** `ComandoCalcular` valida as opções (uso incorreto, código 2), depois lê política, câmbio e solicitação,
+nessa ordem, e para no primeiro erro (código 1, mensagem em `stderr`).
+**Alternativa descartada:** ler tudo e juntar os erros — a spec manda informar um só.
+**Consequência:** teste com política e solicitação inválidas confere que só a mensagem da política aparece.
+
+### DT-015 — Texto do limite em viagem com acréscimo zero
+
+**Contexto:** a spec 2.2 (D-010, AMB-036) omite o trecho "ampliado em ..." quando o acréscimo é zero.
+**Decisão:** `ModelosJustificativa` monta `{limite_txt}`: em viagem **e** com `AcrescimoViagemPercentual > 0`,
+`{limite} (ampliado em {percentual}% por viagem)`; caso contrário, só `{limite}`. O cálculo do limite não muda
+(`limite × (1 + 0 / 100)`).
+**Alternativa descartada:** ramificar no `Motor` ou na regra — o texto é responsabilidade única do
+`ModelosJustificativa` (DT-007).
+**Consequência:** o `em_viagem` e o `limite_aplicado` seguem iguais; só muda o texto.
+
+### DT-016 — Política é sempre arquivo; o exemplo é `politica-padrao.json`
+
+**Contexto:** a spec 2.2 (D-012) acaba com o conceito de política embutida: o que era a "v3" é o `padrao` de um
+arquivo.
+**Decisão:** `--politica` segue obrigatório e sem valor padrão (DT-010). O arquivo de exemplo passa a
+`exemplos/politica-padrao.json` (mesmo conteúdo, `versao` `v4`); testes, README e CLAUDE.md usam esse nome e não
+tratam nenhuma política como "v3". Os fixtures de teste em código que montam uma `Politica` só com `padrao` podem
+continuar, com nome que diga o que são (`PoliticasDeTeste.SoPadrao`, no lugar de `V3` e `V3Arquivo`).
+**Alternativa descartada:** manter `politica-v3.json` — o nome sugere uma política própria com versão 3.
+**Consequência:** nenhuma mudança de comportamento; só nomes e documentação (T-035).
+
 ## 6. Estratégia de testes
 
 - **Nível:** maioria unitária sobre o `Core` (uma classe por regra); poucos testes de leitura e
@@ -297,7 +341,7 @@ e valor original, por isso `ValorOriginal` existe.
   o teste do exemplo confere também `em_viagem` e `limite_aplicado` da tabela da seção 9.
 - **Padrões de texto:** as tabelas de exemplos da RN-002 e da RN-008 viram `[Theory]`, uma linha
   por exemplo.
-- **Critério geral:** `despesas-exemplo.json`, com `exemplos/politica-v3.json`, é comparado, item a item e nos
+- **Critério geral:** `despesas-exemplo.json`, com `exemplos/politica-padrao.json`, é comparado, item a item e nos
   totais, com a tabela 9.1 da spec (total reembolsável R$ 815,43); as tabelas 9.2 a 9.4 comparam o exemplo e os
   dois arquivos do envelope com a política v4 (`Envelope-02/`). Os valores esperados vêm da spec, nunca de
   uma execução do próprio sistema.
