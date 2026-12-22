@@ -43,11 +43,39 @@ public static class ComandoCalcular
 
     private static int Processar(Argumentos argumentos, TextWriter saida, TextWriter erro)
     {
+        if (SaidaIgualAEntrada(argumentos, out var igual))
+        {
+            erro.WriteLine($"Erro de uso: SAIDA_IGUAL_A_ENTRADA: '--output' aponta para o mesmo arquivo de '{igual}'.");
+            erro.WriteLine(Uso);
+            return UsoIncorreto;
+        }
+
+        // Um try por leitor: o rótulo diz de qual arquivo veio o erro (spec seção 4, DT-022).
+        Politica politica;
+        try
+        {
+            politica = LeitorPolitica.LerArquivo(argumentos.Politica);
+        }
+        catch (SolicitacaoInvalidaException e)
+        {
+            erro.WriteLine($"Política inválida: {e.Message}");
+            return EntradaInvalida;
+        }
+
+        TabelaCambio cambio;
+        try
+        {
+            cambio = LeitorCambio.LerArquivo(argumentos.Cambio);
+        }
+        catch (SolicitacaoInvalidaException e)
+        {
+            erro.WriteLine($"Câmbio inválido: {e.Message}");
+            return EntradaInvalida;
+        }
+
         Resultado resultado;
         try
         {
-            var politica = LeitorPolitica.LerArquivo(argumentos.Politica);
-            var cambio = LeitorCambio.LerArquivo(argumentos.Cambio);
             var solicitacao = LeitorSolicitacao.LerArquivo(argumentos.Entrada);
             resultado = new Motor(politica, cambio).Calcular(solicitacao);
         }
@@ -66,6 +94,24 @@ public static class ComandoCalcular
 
         saida.WriteLine($"Resultado gravado em '{destino}'.");
         return Sucesso;
+    }
+
+    // Caminhos completos e normalizados; sem diferenciar maiúsculas só no Windows; links não são resolvidos (spec 4, DT-022).
+    private static bool SaidaIgualAEntrada(Argumentos argumentos, out string igual)
+    {
+        var comparacao = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var destino = Path.GetFullPath(argumentos.Destino);
+        foreach (var (opcao, caminho) in new[] { ("--input", argumentos.Entrada), ("--politica", argumentos.Politica), ("--cambio", argumentos.Cambio) })
+        {
+            if (string.Equals(destino, Path.GetFullPath(caminho), comparacao))
+            {
+                igual = opcao;
+                return true;
+            }
+        }
+
+        igual = string.Empty;
+        return false;
     }
 
     private static bool TentarLerArgumentos(string[] args, out Argumentos argumentos, out string problema)
