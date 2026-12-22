@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 2.0 · **Baseado na spec:** 2.0 e no plano 2.0
+**Versão:** 2.1 · **Baseado na spec:** 2.1 e no plano 2.1
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
@@ -333,11 +333,11 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
   - **Atende:** RN-005, RN-007, RN-010, RN-011; AMB-026, AMB-027, AMB-030
   - **Depende de:** T-022 · **paralela com T-025**
   - **Altera:** `RegraCategoriaDaPolitica` (categoria fora ou com limite zero), `RegraNotaFiscal` (piso da política, valor em BRL),
-    `AplicadorLimites` (limite diário e da diária da política; acréscimo só para `alimentacao` e `transporte_urbano`; sem 60/80/250 literais)
+    `AplicadorLimites` (limite diário e da diária da política; acréscimo em viagem para toda categoria de periodicidade `Dia`, nunca para a `Diaria`; sem 60/80/250 literais)
   - **Aceite:** `RN005_LimiteZero_RecusaComModeloProprio` (hospedagem em `CC-ENG-PLATAFORMA`: `recusado`, nunca `parcial`);
     `RN005_LimiteZero_HospedagemComprovaViagem`; `RN005_CategoriaNovaForaDoCentro_Recusa` (f-003);
     `RN007_PisoDaPolitica_ComparaEmBrl` (40,00 USD sem nota = R$ 220,00 → recusado);
-    `RN010_Representacao_Limite300_ENaoAmplia` (R$ 340,00 em dia de viagem → R$ 300,00);
+    `RN010_Representacao_EmViagem_Amplia` (R$ 340,00 em dia de viagem → aprovado, `limite_aplicado` R$ 450,00; fora de viagem → R$ 300,00); `RN010_Hospedagem_NuncaAmplia`;
     `RN010_AlimentacaoEmViagem_AmplificaPeloPercentualDoArquivo` (R$ 135,00); `RN010_AcrescimoZero_NaoAmplia`;
     `RN011_LimiteDaDiariaDaPolitica` (R$ 400,00 × 3 = R$ 1.200,00)
 
