@@ -39,6 +39,19 @@ public class EscritorResultadoTests
             "inicio": "2026-07-01",
             "fim": "2026-07-31"
           },
+          "politica": {
+            "versao": "v3",
+            "vigencia": "2026-01-01",
+            "centro_custo": "CC-ENG-PLATAFORMA",
+            "origem": "padrao",
+            "nota_fiscal_acima_de": 100.0,
+            "acrescimo_em_viagem_percentual": 50.0,
+            "limites": [
+              { "categoria": "alimentacao", "limite": 60.0, "periodicidade": "dia", "origem": "padrao" },
+              { "categoria": "hospedagem", "limite": 250.0, "periodicidade": "diaria", "origem": "padrao" },
+              { "categoria": "transporte_urbano", "limite": 80.0, "periodicidade": "dia", "origem": "padrao" }
+            ]
+          },
           "resumo": {
             "total_solicitado": 110.5,
             "total_reembolsavel": 60.0,
@@ -49,6 +62,10 @@ public class EscritorResultadoTests
               "id": "d-001",
               "data": "2026-07-03",
               "categoria": "alimentacao",
+              "moeda": "BRL",
+              "valor_original": 72.5,
+              "taxa_cambio": null,
+              "data_taxa": null,
               "valor_solicitado": 72.5,
               "valor_reembolsavel": 60.0,
               "status": "parcial",
@@ -61,6 +78,10 @@ public class EscritorResultadoTests
               "id": "d-002",
               "data": "2026-07-03",
               "categoria": "alimentacao",
+              "moeda": "BRL",
+              "valor_original": 38.0,
+              "taxa_cambio": null,
+              "data_taxa": null,
               "valor_solicitado": 38.0,
               "valor_reembolsavel": 0.0,
               "status": "recusado",
@@ -83,7 +104,7 @@ public class EscritorResultadoTests
 
         using var doc = JsonDocument.Parse(texto);
         var raiz = doc.RootElement;
-        Assert.Equal(["colaborador", "periodo", "resumo", "itens"], Nomes(raiz));
+        Assert.Equal(["colaborador", "periodo", "politica", "resumo", "itens"], Nomes(raiz));
         Assert.Equal(["id", "nome", "centro_custo"], Nomes(raiz.GetProperty("colaborador")));
         Assert.Equal(["competencia", "inicio", "fim"], Nomes(raiz.GetProperty("periodo")));
         Assert.Equal(
@@ -91,7 +112,8 @@ public class EscritorResultadoTests
             Nomes(raiz.GetProperty("resumo")));
         Assert.Equal(
             [
-                "id", "data", "categoria", "valor_solicitado", "valor_reembolsavel", "status",
+                "id", "data", "categoria", "moeda", "valor_original", "taxa_cambio", "data_taxa", "valor_solicitado",
+                "valor_reembolsavel", "status",
                 "motivo", "justificativa", "em_viagem", "limite_aplicado",
             ],
             Nomes(raiz.GetProperty("itens")[0]));

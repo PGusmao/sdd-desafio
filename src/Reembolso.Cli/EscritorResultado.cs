@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Reembolso.Core;
 using Reembolso.Core.Dominio;
 
 namespace Reembolso.Cli;
@@ -50,6 +51,8 @@ public static class EscritorResultado
         json.WriteString("fim", Data(resultado.Periodo.Fim));
         json.WriteEndObject();
 
+        EscreverPolitica(json, resultado.PoliticaAplicada);
+
         json.WriteStartObject("resumo");
         Dinheiro(json, "total_solicitado", resultado.Resumo.TotalSolicitado);
         Dinheiro(json, "total_reembolsavel", resultado.Resumo.TotalReembolsavel);
@@ -63,6 +66,18 @@ public static class EscritorResultado
             json.WriteString("id", item.Id);
             json.WriteString("data", Data(item.Data));
             json.WriteString("categoria", item.Categoria);
+            json.WriteString("moeda", item.Moeda);
+            Dinheiro(json, "valor_original", item.ValorOriginal);
+            Taxa(json, item.Taxa);
+            if (item.DataTaxa is { } dataTaxa)
+            {
+                json.WriteString("data_taxa", Data(dataTaxa));
+            }
+            else
+            {
+                json.WriteNull("data_taxa");
+            }
+
             Dinheiro(json, "valor_solicitado", item.ValorSolicitado);
             Dinheiro(json, "valor_reembolsavel", item.ValorReembolsavel);
             json.WriteString("status", TextoStatus(item.Status));
@@ -85,6 +100,60 @@ public static class EscritorResultado
         json.WriteEndObject();
         json.Flush();
     }
+
+    private static void EscreverPolitica(Utf8JsonWriter json, PoliticaAplicada politica)
+    {
+        json.WriteStartObject("politica");
+        json.WriteString("versao", politica.Versao);
+        json.WriteString("vigencia", Data(politica.Vigencia));
+        json.WriteString("centro_custo", politica.CentroCusto);
+        json.WriteString("origem", TextoOrigem(politica.Origem));
+        Dinheiro(json, "nota_fiscal_acima_de", politica.PisoNotaFiscal);
+        Dinheiro(json, "acrescimo_em_viagem_percentual", politica.AcrescimoViagemPercentual);
+
+        // Lista montada à mão: um limite por linha, como no exemplo da spec 4.2 (o Utf8JsonWriter não alinha valores crus).
+        var linhas = politica.Limites.Select(l => string.Create(
+            CultureInfo.InvariantCulture,
+            $"      {{ \"categoria\": \"{Escapar(l.Categoria)}\", \"limite\": {Numero(l.Limite)}, \"periodicidade\": \"{TextoPeriodicidade(l.Periodicidade)}\", \"origem\": \"{TextoOrigem(l.Origem)}\" }}"));
+        var lista = politica.Limites.Count == 0 ? "[]" : "[\n" + string.Join(",\n", linhas) + "\n    ]";
+        json.WritePropertyName("limites");
+        json.WriteRawValue(lista, skipInputValidation: false);
+        json.WriteEndObject();
+    }
+
+    private static string Escapar(string texto)
+        => JsonEncodedText.Encode(texto, JavaScriptEncoder.UnsafeRelaxedJsonEscaping).ToString();
+
+    private static string Numero(decimal valor)
+        => decimal.Round(valor, 2, MidpointRounding.AwayFromZero).ToString("0.0#", CultureInfo.InvariantCulture);
+
+    // Taxa de câmbio: reais por unidade (RN-014); nula em BRL e em MOEDA_SEM_TAXA.
+    private static void Taxa(Utf8JsonWriter json, decimal? taxa)
+    {
+        if (taxa is { } t)
+        {
+            json.WritePropertyName("taxa_cambio");
+            json.WriteRawValue(t.ToString("0.0#########", CultureInfo.InvariantCulture), skipInputValidation: false);
+        }
+        else
+        {
+            json.WriteNull("taxa_cambio");
+        }
+    }
+
+    private static string TextoOrigem(OrigemPolitica origem) => origem switch
+    {
+        OrigemPolitica.CentroCusto => "centro_custo",
+        OrigemPolitica.Padrao => "padrao",
+        _ => throw new ArgumentOutOfRangeException(nameof(origem), origem, null),
+    };
+
+    private static string TextoPeriodicidade(Periodicidade periodicidade) => periodicidade switch
+    {
+        Periodicidade.Dia => "dia",
+        Periodicidade.Diaria => "diaria",
+        _ => throw new ArgumentOutOfRangeException(nameof(periodicidade), periodicidade, null),
+    };
 
     private static string Data(DateOnly data) => data.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

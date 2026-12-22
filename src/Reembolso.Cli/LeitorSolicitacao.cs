@@ -105,7 +105,30 @@ public static class LeitorSolicitacao
             Texto(item, "descricao", $"{caminho}.descricao"),
             Texto(item, "fornecedor", $"{caminho}.fornecedor"),
             Numero(item, "valor", $"{caminho}.valor"),
-            Booleano(item, "tem_nota_fiscal", $"{caminho}.tem_nota_fiscal"));
+            Booleano(item, "tem_nota_fiscal", $"{caminho}.tem_nota_fiscal"),
+            Moeda(item, $"{caminho}.moeda"));
+    }
+
+    // AMB-033: ausente ou nula vale BRL; presente deve ser texto de três letras (A–Z), passado a maiúsculas.
+    private static string Moeda(JsonElement item, string caminho)
+    {
+        if (!item.TryGetProperty("moeda", out var valor) || valor.ValueKind == JsonValueKind.Null)
+        {
+            return "BRL";
+        }
+
+        if (valor.ValueKind != JsonValueKind.String)
+        {
+            throw new SolicitacaoInvalidaException($"{caminho}: esperava um texto.");
+        }
+
+        var texto = valor.GetString()!;
+        if (texto.Length != 3 || !texto.All(char.IsAsciiLetter))
+        {
+            throw new SolicitacaoInvalidaException($"{caminho}: moeda inválida '{texto}', esperava um código de três letras (ISO 4217).");
+        }
+
+        return texto.ToUpperInvariant();
     }
 
     private static JsonElement Obrigatorio(JsonElement pai, string nome, string caminho)
