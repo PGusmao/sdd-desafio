@@ -316,13 +316,14 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN012_Cambio_TaxaNaoPositiva_Rejeita`; `RN012_Cambio_DataInvalida_Rejeita`;
     `Politica_V3Arquivo_TemOsNumerosDoEnunciado` (60, 80, 250, nota 100, 50%)
 
-- [ ] **T-024** — Converte moeda estrangeira para BRL
+- [x] **T-024** — Converte moeda estrangeira para BRL
   - **Atende:** RN-014, RN-001; AMB-028, AMB-029, AMB-030; plano DT-011
   - **Depende de:** T-021 · **paralela**
   - **Aceite:** `RN014_TaxaDoProprioDia` (22,00 EUR em 14/07 → 130,46, `data_taxa` 14/07);
     `RN014_DiaSemCotacao_UsaAUltimaAnterior` (30,00 EUR em 18/07 → 178,80, 17/07); `RN014_MoedaForaDaTabela_SemTaxa` (GBP);
     `RN014_AntesDaPrimeiraCotacao_SemTaxa` (10,00 USD em 10/07); `RN014_Brl_NaoConverte`; `RN014_MoedaMinuscula_Aceita`;
     `RN001_Conversao_ArredondaUmaVez` (0,01 USD a 5,50 → 0,06); `RN014_CotacaoPorMoeda` (dia com USD e sem EUR usa o EUR anterior)
+  - **Commit:** 00c3042
 
 - [ ] **T-025** — Recusa moeda sem taxa e despesa anterior à vigência
   - **Atende:** RN-014 (recusa), RN-015, RN-009 (hospedagem sem taxa ou fora da vigência não comprova viagem); AMB-032, AMB-034; DT-011, DT-012
