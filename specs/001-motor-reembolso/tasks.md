@@ -500,7 +500,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     verdes; `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
   - **Commit:** 0e3c6ac
 
-- [ ] **T-038** — Chave vazia ou repetida na política invalida o arquivo
+- [x] **T-038** — Chave vazia ou repetida na política invalida o arquivo
   - **Atende:** RN-002, RN-005, RN-012; AMB-040; D-013; plano DT-019
   - **Depende de:** T-037 · **paralela com T-040 e T-041**
   - **Altera:** `LeitorPolitica` (chave de `padrao`, de `centros_custo` e de categoria dentro de um centro que
@@ -510,6 +510,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     `RN012_Politica_ChavesRepetidasAposPadronizar_Rejeita` (`Alimentação` e `alimentacao`; `CC-ADM` e `cc-adm`;
     comportamento que já existia, agora testado); `RN005_CategoriaVaziaDeDespesa_ContinuaForaDaPolitica`
     (`categoria: ""` → `CATEGORIA_NAO_REEMBOLSAVEL`, solicitação aceita); `dotnet test` verde.
+  - **Commit:** 2fa4098
 
 - [x] **T-039** — Despesa `ignorado` não entra na detecção de duplicata
   - **Atende:** RN-003, RN-006, seção 8; AMB-041; D-013; plano DT-020
