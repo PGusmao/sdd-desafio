@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 2.2 · **Baseado na spec:** 2.2 e no plano 2.2
+**Versão:** 2.3 · **Baseado na spec:** 2.3 e no plano 2.3
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
@@ -33,6 +33,9 @@
 | 13 | T-033 | **Sequencial** (texto do limite em viagem, spec 2.2) | onda 12 integrada |
 | 14 | T-034 | **Sequencial** (duas casas decimais; mesmos arquivos da T-033) | T-033 |
 | 15 | T-035 | **Sequencial** (fim da política v3; toca testes, exemplos, README e `CLAUDE.md`) | T-034 |
+| 16 | T-036 e T-039 | **Paralelo** entre si (T-036: `AplicadorLimites` e `LeitorPolitica`; T-039: `ResolvedorDuplicatas`) | T-035 |
+| 17 | T-037 | **Sequencial** (faixas e falha inesperada: `LeitorJson`, os três leitores e `ComandoCalcular`) | T-036 |
+| 18 | T-038, T-040 e T-041 | **Paralelo** (T-038: `LeitorPolitica`; T-040: `LeitorSolicitacao`; T-041: `ComandoCalcular`) | T-037 |
 
 ```
 T-001 → T-002 ─┬─ T-003
@@ -260,9 +263,9 @@ T-001 → T-002 ─┬─ T-003
     `Hotel Rio - 2 diarias` → 2); `RN008_NenhumaOcorrenciaValida_Invalida` (`0 diarias`, `99999999 diarias`,
     `-99999999999999999999 diarias`, `0 diarias e 99999999 pernoites`); as 27 linhas da tabela da RN-008
     como `[Theory]`; `RN008_RegraDiariasValidas_RecusaComOModelo` (texto exato da 4.3 e `limite_aplicado`
-    nulo); `Justificativa_DiariasInvalidas_TextoExatoDaSpec`; `RN009_DiariasInvalidas_NaoComprovaViagem`;
+    nulo); `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` (linha `DIARIAS_INVALIDAS`); `RN009_DiariasInvalidas_NaoComprovaViagem`;
     `Motor_DiariasInvalidas_VemDepoisDaNotaEAntesDoLimite` (sem nota e `0 diarias` → `SEM_NOTA_FISCAL`; com
-    nota → `DIARIAS_INVALIDAS`); `Saida_Motivo_DiariasInvalidas`;
+    nota → `DIARIAS_INVALIDAS`); `Saida_StatusEMotivo_ComoNaSpec` (linha `DiariasInvalidas`);
     `RN006_Hospedagem_MantidaTemDiariasValidas_ERecebeANota` (`d-a` com nota e `0 diarias`, `d-b` sem nota e
     `2 pernoites`: `d-b` mantida e paga, `d-a` `DUPLICATA` citando `d-b`);
     `RN006_Hospedagem_ComNotaEDiariasValidas_Mantem` (a primeira válida com nota vence);
@@ -443,7 +446,7 @@ anteriores usam.
   - **Depende de:** T-034 · **sequencial**
   - **Altera:** renomeia `exemplos/politica-v3.json` para `exemplos/politica-padrao.json` (mesmo conteúdo, `versao`
     `v4`, `vigencia` igual); `PoliticasDeTeste.V3` e `V3Arquivo` viram `SoPadrao` e `SoPadraoArquivo` (nomes e testes
-    como `Politica_V3Arquivo_TemOsNumerosDoEnunciado` → `Politica_PadraoArquivo_TemOsNumerosDoEnunciado`); README
+    como `Politica_V3Arquivo_TemOsNumerosDoEnunciado` → `Politica_SoPadraoArquivo_TemOsNumerosDoEnunciado`); README
     e `CLAUDE.md` (comando, descrição do arquivo, `Politica.V3` e "política v3" como política própria); mensagens e
     comentários de teste com "v3". Sem mudança de comportamento.
   - **Aceite:** `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças; `Exemplo_ItensETotais_ConformeSecao9`
@@ -455,25 +458,118 @@ anteriores usam.
 
 ---
 
+## Fase 8 — Lacunas da revisão adversarial da spec 2.3 (D-013)
+
+A spec 2.3 (D-013, AMB-038 a AMB-044) corrige sete lacunas achadas depois das T-001 a T-035. Cada task é pequena e
+**não muda** as tabelas 9.1 a 9.4: os fixtures do envelope têm no máximo duas casas, valores e datas dentro das
+faixas e `competencia` no formato. O paralelismo está na tabela da seção "Ordem de execução": T-036 e T-039 não
+mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, T-040 e T-041 só dependem da T-037.
+
+- [ ] **T-036** — Limite ampliado em viagem arredondado; `limite` e piso com no máximo duas casas
+  - **Atende:** RN-001, RN-010, RN-012, spec 4.1.1, 4.2 e seção 9 (soma exata); AMB-038; D-013; plano DT-017
+  - **Depende de:** T-035 · **paralela com T-039**
+  - **Altera:** `AplicadorLimites` (o limite diário ampliado passa por `Math.Round(v, 2, AwayFromZero)` antes de
+    consumir, de ir a `LimiteAplicado` e à justificativa); `LeitorPolitica` (`limite` de `padrao` e de `centros_custo` e
+    `nota_fiscal_obrigatoria_acima_de` rejeitam mais de duas casas, citando o campo).
+  - **Aceite:** `RN010_LimiteAmpliado_ArredondaPelaRN001` (limite 30,01, 50%, alimentação R$ 50,00 em dia de viagem:
+    `parcial`, R$ 45,02, `limite_aplicado` R$ 45,02, justificativa `Limite diário de alimentação é R$ 45,02 (ampliado em 50% por viagem); excedente de R$ 4,98 cortado.`);
+    `RN010_PercentualComDuasCasas_LimiteArredondado` (60,00 e 33,33% → R$ 80,00; R$ 85,00 → `parcial`, R$ 80,00);
+    `RN010_LimiteAmpliadoFracionario_TotalEASomaExataDosItens` (`resumo.total_reembolsavel` igual à soma dos
+    `valor_reembolsavel`, com dois itens no mesmo dia); `RN001_LimiteAmpliado_MeioCentavoSobe` (45,015 → 45,02);
+    `RN012_Politica_LimiteComTresCasas_RejeitaCitandoOCampo` (`padrao.alimentacao.limite` 60.001 e o mesmo dentro de
+    um centro de custo); `RN012_Politica_LimiteComZerosADireita_Aceita` (60.000);
+    `RN012_Politica_PisoComTresCasas_RejeitaCitandoOCampo` (100.005); as tabelas 9.1 a 9.4 continuam verdes;
+    `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
+
+- [ ] **T-037** — Faixas de valor e data e falha inesperada como erro de entrada (código 1)
+  - **Atende:** RN-012, spec 4, 4.1.3 e seção 9 (critério de exceção); AMB-039; D-013; plano DT-018
+  - **Depende de:** T-036 · **sequencial**
+  - **Altera:** `LeitorJson` (`ExigirFaixa` e `ExigirDataNaFaixa`; número que não cabe em `decimal` vira erro citando o
+    campo); `LeitorSolicitacao`, `LeitorPolitica` e `LeitorCambio` aplicam as faixas da seção 4.1.3;
+    `ComandoCalcular` captura qualquer exceção não prevista (código 1, mensagem em `stderr`, sem pilha).
+  - **Aceite:** `RN012_Valor_AcimaDoTeto_RejeitaCitandoOCampo` (1000000000000.01 e -1000000000000.01 rejeitam;
+    1000000000000.00 e -1000000000000.00 valem); `RN012_Valor_NaoCabeEmDecimal_Rejeita` (`1e30`, `1e400`);
+    `RN012_Politica_LimiteEPisoAcimaDoTeto_Rejeita`; `RN012_Politica_PercentualAcimaDe1000_Rejeita` (1000.01 rejeita,
+    1000 vale); `RN012_Cambio_TaxaAcimaDoTeto_Rejeita` (1000000.01 rejeita, 1000000.00 vale);
+    `RN012_Datas_ForaDaFaixa_Rejeita` (`1899-12-31`, `2101-01-01`, `0001-01-01`, `9999-12-31` em `periodo.inicio`,
+    `periodo.fim`, `despesas[].data`, `vigencia` e na chave de `taxas`); `RN012_Datas_NasBordasDaFaixa_Aceita`
+    (`1900-01-01` e `2100-12-31`); `Cli_ValoresNoTeto_TotalNaoEstoura` (despesas de 10¹² em moeda com taxa 1.000.000,00);
+    `Cli_EntradaPatologica_Codigo1SemStackTrace` ([Theory]: aninhamento de 1.000 níveis, número `1e999`, caminho com
+    caractere inválido; `stderr` sem `at ` nem `Exception`, nenhum resultado gravado); as tabelas 9.1 a 9.4 continuam
+    verdes; `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
+
+- [ ] **T-038** — Chave vazia ou repetida na política invalida o arquivo
+  - **Atende:** RN-002, RN-005, RN-012; AMB-040; D-013; plano DT-019
+  - **Depende de:** T-037 · **paralela com T-040 e T-041**
+  - **Altera:** `LeitorPolitica` (chave de `padrao`, de `centros_custo` e de categoria dentro de um centro que
+    `PadronizarTexto` reduz a `""` lança citando o campo).
+  - **Aceite:** `RN012_Politica_CategoriaQueViraVazia_Rejeita` (`"---"` em `padrao`; `"..."` dentro de um centro);
+    `RN012_Politica_CentroDeCustoQueViraVazio_Rejeita` (`"!!!"` em `centros_custo`);
+    `RN012_Politica_ChavesRepetidasAposPadronizar_Rejeita` (`Alimentação` e `alimentacao`; `CC-ADM` e `cc-adm`;
+    comportamento que já existia, agora testado); `RN005_CategoriaVaziaDeDespesa_ContinuaForaDaPolitica`
+    (`categoria: ""` → `CATEGORIA_NAO_REEMBOLSAVEL`, solicitação aceita); `dotnet test` verde.
+
+- [ ] **T-039** — Despesa `ignorado` não entra na detecção de duplicata
+  - **Atende:** RN-003, RN-006, seção 8; AMB-041; D-013; plano DT-020
+  - **Depende de:** T-035 · **paralela com T-036**
+  - **Altera:** `ResolvedorDuplicatas` (filtra, antes de agrupar, as despesas com valor em BRL zero ou negativo, pelo
+    mesmo predicado da `RegraValorPositivo`); a chave de duplicata continua com o valor original arredondado.
+  - **Aceite:** `RN006_Ignorado_NaoEMantida` (0,0004 USD primeiro, 0,004 USD depois, taxa 5,50: a segunda é
+    `aprovado`, R$ 0,02, não `DUPLICATA`); `RN006_Ignorado_NaoECopia` (a ordem inversa, mesmo resultado);
+    `RN006_DoisIgnorados_NenhumaDuplicata` (duas despesas de R$ 0,00 iguais: as duas `ignorado`);
+    `RN006_ChaveContinuaOValorOriginalArredondado` (0,004 USD e 0,0041 USD, ambos R$ 0,02, são duplicatas);
+    `RN006_SemTaxa_ContinuaComAMoedaSemTaxaAntes` (duas GBP iguais: `MOEDA_SEM_TAXA` nas duas); as tabelas 9.1 a 9.4
+    continuam verdes; `dotnet test` verde.
+
+- [ ] **T-040** — Competência `AAAA-MM`; cotação sem prazo de antiguidade
+  - **Atende:** RN-012, RN-014, spec 4.1; AMB-042, AMB-043; D-013; plano DT-021
+  - **Depende de:** T-037 · **paralela com T-038 e T-041**
+  - **Altera:** `LeitorSolicitacao` (`periodo.competencia` valida `^[0-9]{4}-(0[1-9]|1[0-2])$`, citando o campo); nenhum
+    código para a cotação, só o teste.
+  - **Aceite:** `RN012_Competencia_FormatoAAAAMM_Aceita` (`2026-07`, `2026-12`, `0001-01`);
+    `RN012_Competencia_Invalida_RejeitaCitandoOCampo` ([Theory]: `2026-13`, `2026-00`, `2026-7`, `202607`,
+    `julho/2026`, `2026-07-01`, ` 2026-07`, vazio); `RN012_Competencia_NaoPrecisaCoincidirComPeriodo_Aceita`
+    (`2026-06` com período de julho; a saída copia `2026-06`);
+    `RN014_CotacaoMuitoAntiga_Vale` (última cotação 211 dias antes: converte e `data_taxa` informa a data);
+    `Exemplo_ItensETotais_ConformeSecao9` e as tabelas 9.2 a 9.4 continuam verdes; `dotnet test` verde.
+
+- [ ] **T-041** — CLI: rótulos de erro, `SAIDA_IGUAL_A_ENTRADA`, `--opcao=valor` e ordem das opções
+  - **Atende:** spec 4, RN-012; AMB-037, AMB-044; D-013; plano DT-022
+  - **Depende de:** T-037 · **paralela com T-038 e T-040**
+  - **Altera:** `ComandoCalcular` (um `try` por leitor, com os rótulos `Política inválida:`, `Câmbio inválido:` e
+    `Solicitação inválida:`; comparação dos caminhos completos de `--output` com os de `--input`, `--politica` e
+    `--cambio`, código 2 e `SAIDA_IGUAL_A_ENTRADA`, antes de ler qualquer arquivo).
+  - **Aceite:** `Cli_SaidaIgualAEntrada_Codigo2_SaidaIgualAEntrada` ([Theory]: `--output` igual a `--input`, a
+    `--politica` e a `--cambio`; o mesmo arquivo por caminho relativo e absoluto, com `./`, e, no Windows, com
+    maiúsculas diferentes); `Cli_SaidaIgualAEntrada_NaoLeNemGrava` (o arquivo de entrada fica intacto);
+    `Cli_PoliticaInexistente_RotuloPoliticaInvalida`, `Cli_PoliticaInvalida_RotuloPoliticaInvalida`,
+    `Cli_CambioInvalido_RotuloCambioInvalido`, `Cli_SolicitacaoInvalida_RotuloSolicitacaoInvalida` (todas código 1);
+    `Cli_OpcaoComIgual_Codigo2_UsoIncorreto` (`--input=x`); `Cli_OpcoesAusentes_InformaAPrimeiraDaOrdem` (sem
+    `--output` e `--politica`: informa `--output`; sem `--politica` e `--cambio`: `POLITICA_NAO_INFORMADA`; sem
+    `--input` e `--cambio`: `--input`); `Cli_UsoIncorreto_Codigo2` e os testes da ordem de leitura (T-034) continuam
+    verdes; `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
+
+---
+
 ## Cobertura
 
 Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de cada uma.
 
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
-| RN-001 | AMB-016, AMB-030, AMB-035 | T-003, T-024, T-034 | T-003, T-018, T-024, T-031, T-034 | [x] |
-| RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [x] |
-| RN-003 | AMB-015 | T-006, T-028 | T-006, T-018, T-031 | [x] |
+| RN-001 | AMB-016, AMB-030, AMB-035, AMB-038 | T-003, T-024, T-034, T-036 | T-003, T-018, T-024, T-031, T-034 | [ ] |
+| RN-002 | AMB-014, AMB-020, AMB-040 | T-003, T-038 | T-003, T-018 | [ ] |
+| RN-003 | AMB-015, AMB-041 | T-006, T-028, T-039 | T-006, T-018, T-031 | [ ] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
-| RN-005 | AMB-026 | T-008, T-026 | T-008, T-026, T-031 | [x] |
-| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030 | T-010, T-020, T-027 | T-010, T-018, T-020, T-027, T-031 | [x] |
+| RN-005 | AMB-026, AMB-040 | T-008, T-026, T-038 | T-008, T-026, T-031 | [ ] |
+| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030, AMB-041 | T-010, T-020, T-027, T-039 | T-010, T-018, T-020, T-027, T-031 | [ ] |
 | RN-007 | AMB-004, AMB-005, AMB-024, AMB-030 | T-009, T-020, T-026 | T-009, T-018, T-020, T-026, T-031 | [x] |
 | RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [x] |
 | RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024, AMB-034 | T-012, T-020, T-025 | T-012, T-018, T-020, T-025, T-031 | [x] |
-| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027, AMB-036 | T-013, T-026, T-033 | T-013, T-018, T-026, T-031, T-033 | [x] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027, AMB-036, AMB-038 | T-013, T-026, T-033, T-036 | T-013, T-018, T-026, T-031, T-033 | [ ] |
 | RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014, T-026 | T-014, T-018, T-026, T-031 | [x] |
-| RN-012 | AMB-031, AMB-033, AMB-035, AMB-037 | T-004, T-023, T-029, T-030, T-034, T-035 | T-004, T-016, T-023, T-029, T-030, T-034, T-035 | [x] |
+| RN-012 | AMB-031, AMB-033, AMB-035, AMB-037, AMB-038 a AMB-040, AMB-042, AMB-044 | T-004, T-023, T-029, T-030, T-034, T-035, T-036, T-037, T-038, T-040, T-041 | T-004, T-016, T-023, T-029, T-030, T-034, T-035 | [ ] |
 | RN-013 | AMB-025 | T-022, T-028 | T-022, T-028, T-031 | [x] |
-| RN-014 | AMB-028, AMB-029, AMB-030, AMB-035 | T-024, T-025, T-034 | T-024, T-025, T-031, T-034 | [x] |
+| RN-014 | AMB-028, AMB-029, AMB-030, AMB-035, AMB-043 | T-024, T-025, T-034, T-040 | T-024, T-025, T-031, T-034 | [ ] |
 | RN-015 | AMB-032 | T-025 | T-025, T-031 | [x] |
-| Spec 4.3 (justificativas) | AMB-035, AMB-036 | T-002, T-020, T-021, T-033, T-034 | T-002, T-017, T-020, T-021, T-033, T-034 | [x] |
+| Spec 4.3 (justificativas) | AMB-035, AMB-036, AMB-038 | T-002, T-020, T-021, T-033, T-034, T-036 | T-002, T-017, T-020, T-021, T-033, T-034 | [ ] |
