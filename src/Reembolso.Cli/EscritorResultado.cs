@@ -133,7 +133,7 @@ public static class EscritorResultado
         if (taxa is { } t)
         {
             json.WritePropertyName("taxa_cambio");
-            json.WriteRawValue(t.ToString("0.0#########", CultureInfo.InvariantCulture), skipInputValidation: false);
+            json.WriteRawValue(decimal.Round(t, 2, MidpointRounding.AwayFromZero).ToString("0.00", CultureInfo.InvariantCulture), skipInputValidation: false);
         }
         else
         {

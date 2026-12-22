@@ -36,6 +36,22 @@ public class EscritorMoedaEPoliticaTests
         }
     }
 
+    [Theory]
+    [InlineData("5.9", "5.90")]
+    [InlineData("5.93", "5.93")]
+    public void Saida_TaxaCambio_ComDuasCasas(string taxa, string esperado)
+    {
+        var item = new ResultadoItem(
+            "d-1", new DateOnly(2026, 7, 14), "alimentacao", "EUR", 10.00m, decimal.Parse(taxa, System.Globalization.CultureInfo.InvariantCulture),
+            new DateOnly(2026, 7, 14), 59.00m, 60.00m, Status.Aprovado, Motivo.DentroDoLimite, "x", false, 60.00m);
+
+        var e = Item(PoliticasDeTeste.V3, item, out var doc);
+        using (doc)
+        {
+            Assert.Equal(esperado, e.GetProperty("taxa_cambio").GetRawText());
+        }
+    }
+
     [Fact]
     public void Saida_EmBrl_TaxaEDataTaxaNulas()
     {

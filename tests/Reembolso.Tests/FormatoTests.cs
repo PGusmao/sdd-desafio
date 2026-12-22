@@ -10,7 +10,17 @@ public class FormatoTests
     [InlineData("50.0", "50")]
     [InlineData("25", "25")]
     [InlineData("12.5", "12,5")]
+    [InlineData("12.50", "12,5")]
+    [InlineData("12.25", "12,25")]
     [InlineData("0", "0")]
+    public void Justificativa_Percentual_AteDuasCasasSemZerosADireita(string valor, string esperado)
+    {
+        Assert.Equal(esperado, Formato.Percentual(decimal.Parse(valor, CultureInfo.InvariantCulture)));
+    }
+
+    [Theory]
+    [InlineData("50", "50")]
+    [InlineData("12.5", "12,5")]
     public void Formato_Percentual_SemSimboloEComVirgula(string valor, string esperado)
     {
         Assert.Equal(esperado, Formato.Percentual(decimal.Parse(valor, CultureInfo.InvariantCulture)));

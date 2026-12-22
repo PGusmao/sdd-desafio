@@ -298,6 +298,34 @@ public sealed class ComandoCalcularTests : IDisposable
     }
 
     [Fact]
+    public void Cli_PoliticaESolicitacaoInvalidas_InformaSoOErroDaPolitica()
+    {
+        var saida = Caminho("saida.json");
+        var politicaRuim = Entrada("""{ "versao": "x", "vigencia": "2026-01-01" }""", "politica-ruim.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaSemValor), "--output", saida, "--politica", politicaRuim, "--cambio", Cambio);
+
+        Assert.Equal(1, codigo);
+        Assert.Contains("moeda_base", erro);
+        Assert.DoesNotContain("despesas", erro);
+        Assert.False(File.Exists(saida));
+    }
+
+    [Fact]
+    public void Cli_PoliticaECambioInvalidos_InformaSoOErroDaPolitica()
+    {
+        var saida = Caminho("saida.json");
+        var politicaRuim = Entrada("""{ "versao": "x", "vigencia": "2026-01-01" }""", "politica-ruim.json");
+        var cambioRuim = Entrada("""{ "moeda_base": "BRL", "taxas": { "2026-07-03": { "USD": 5.931 } } }""", "cambio-ruim.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", politicaRuim, "--cambio", cambioRuim);
+
+        Assert.Equal(1, codigo);
+        Assert.DoesNotContain("USD", erro);
+        Assert.False(File.Exists(saida));
+    }
+
+    [Fact]
     public void Cli_PoliticaInexistente_Codigo1_NaoGrava()
     {
         var saida = Caminho("saida.json");

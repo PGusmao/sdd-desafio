@@ -129,6 +129,38 @@ public class LeitoresArquivosTests
     }
 
     [Fact]
+    public void RN012_Politica_PercentualComTresCasas_RejeitaCitandoOCampo()
+    {
+        var e = Rejeita(PoliticaMinima.Replace("percentual\": 50", "percentual\": 12.345"));
+        Assert.Contains("acrescimo_em_viagem_percentual", e.Message);
+    }
+
+    [Theory]
+    [InlineData("12.5", "12.5")]
+    [InlineData("12.25", "12.25")]
+    [InlineData("12.50", "12.5")]
+    public void RN012_Politica_PercentualComDuasCasas_Aceita(string texto, string esperado)
+    {
+        var p = LeitorPolitica.Ler(PoliticaMinima.Replace("percentual\": 50", $"percentual\": {texto}"));
+        Assert.Equal(decimal.Parse(esperado, System.Globalization.CultureInfo.InvariantCulture), p.AcrescimoViagemPercentual);
+    }
+
+    [Fact]
+    public void RN012_Cambio_TaxaComTresCasas_RejeitaCitandoOCampo()
+    {
+        var e = Assert.Throws<SolicitacaoInvalidaException>(() =>
+            LeitorCambio.Ler("""{ "moeda_base": "BRL", "taxas": { "2026-07-13": { "EUR": 5.931 } } }"""));
+        Assert.Contains("taxas.2026-07-13.EUR", e.Message);
+    }
+
+    [Fact]
+    public void RN012_Cambio_TaxaComZerosADireita_Aceita()
+    {
+        var c = LeitorCambio.Ler("""{ "moeda_base": "BRL", "taxas": { "2026-07-13": { "EUR": 5.930 } } }""");
+        Assert.Equal(5.93m, c.Taxas[new DateOnly(2026, 7, 13)]["EUR"]);
+    }
+
+    [Fact]
     public void RN012_Politica_DataInvalidaOuJsonMalformado_Rejeita()
     {
         Assert.Contains("vigencia", Rejeita(PoliticaMinima.Replace("2026-07-01", "01/07/2026")).Message);

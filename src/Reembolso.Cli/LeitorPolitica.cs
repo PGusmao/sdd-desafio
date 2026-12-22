@@ -59,6 +59,8 @@ public static class LeitorPolitica
             throw new SolicitacaoInvalidaException("acrescimo_em_viagem_percentual: não pode ser negativo.");
         }
 
+        LeitorJson.ExigirAteDuasCasas(acrescimo, "acrescimo_em_viagem_percentual");
+
         return new Politica(versao, vigencia, piso, acrescimo, padrao, centros);
     }
 

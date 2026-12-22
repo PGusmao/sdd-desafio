@@ -88,6 +88,15 @@ internal static class LeitorJson
         return numero;
     }
 
+    /// <summary>Percentual e taxa têm no máximo duas casas decimais; zeros à direita não contam (RN-012, D-011).</summary>
+    public static void ExigirAteDuasCasas(decimal valor, string caminho)
+    {
+        if (decimal.Round(valor, 2, MidpointRounding.AwayFromZero) != valor)
+        {
+            throw new SolicitacaoInvalidaException($"{caminho}: no máximo duas casas decimais.");
+        }
+    }
+
     public static DateOnly Data(JsonElement pai, string nome, string caminho) =>
         ComoData(Texto(pai, nome, caminho), caminho);
 
