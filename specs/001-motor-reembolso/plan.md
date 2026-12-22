@@ -1,6 +1,6 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 2.2 · **Baseado na spec:** 2.2
+**Versão:** 2.3 · **Baseado na spec:** 2.3
 
 > Este arquivo define o COMO. Regra de negócio nova não entra aqui: vai para a `spec.md`.
 
@@ -110,8 +110,9 @@ ampliado em viagem não é lista de nomes: é a periodicidade `Dia` (AMB-027, D-
 Não há política embutida nem valor padrão (D-012, DT-016). Para os testes, `exemplos/politica-padrao.json` (só
 `padrao`) e `Envelope-02/politica-v4.json` (com `centros_custo`) são os arquivos de referência.
 
-**Ampliação em viagem.** `limite × (1 + AcrescimoViagemPercentual / 100)` para toda categoria de
-periodicidade `Dia`, em dia de viagem; a `Diaria` (hospedagem) nunca. Os valores da v4 (50) dão 1,5, como antes.
+**Ampliação em viagem.** `Math.Round(limite × (1 + AcrescimoViagemPercentual / 100), 2, MidpointRounding.AwayFromZero)`
+para toda categoria de periodicidade `Dia`, em dia de viagem; a `Diaria` (hospedagem) nunca. Os valores da v4 (50) dão
+1,5, como antes. O arredondamento (RN-001, DT-017) vale para o consumo, o `limite_aplicado` e a justificativa.
 
 ### 4.1 Padrões de texto
 
@@ -199,6 +200,7 @@ entrada inválida ou ilegível, `2` uso incorreto. O resultado é gravado em arq
 renomeado.
 **Alternativa descartada:** gravar um JSON de erro no `--output` — a spec diz que não se grava.
 **Consequência:** nunca sobra resultado pela metade; um `--output` anterior não é tocado.
+A spec 2.3 acrescenta o rótulo do arquivo, `SAIDA_IGUAL_A_ENTRADA` e a falha inesperada como código 1 (DT-018, DT-022).
 
 ### DT-006 — Padrões de texto por expressão regular
 
@@ -330,6 +332,81 @@ continuar, com nome que diga o que são (`PoliticasDeTeste.SoPadrao`, no lugar d
 **Alternativa descartada:** manter `politica-v3.json` — o nome sugere uma política própria com versão 3.
 **Consequência:** nenhuma mudança de comportamento; só nomes e documentação (T-035).
 
+### DT-017 — Limite ampliado arredondado; limite e piso com duas casas
+
+**Contexto:** a spec 2.3 (D-013, AMB-038, RN-001, RN-010) arredonda o limite ampliado em viagem e limita a duas casas o
+`limite` e o piso do arquivo, para que todo valor pago seja múltiplo de centavo e o total seja a soma exata.
+**Decisão:** o arredondamento fica **num só lugar**, no `AplicadorLimites`, onde o limite do dia é calculado:
+`Math.Round(limite × (1 + p / 100), 2, MidpointRounding.AwayFromZero)`; o consumo, o `LimiteAplicado` e a
+justificativa leem o valor já arredondado. `LeitorPolitica` rejeita, citando o campo, `limite` (padrão, centro de
+custo) e `nota_fiscal_obrigatoria_acima_de` com mais de duas casas, com o mesmo `ExigirAteDuasCasas` da DT-013.
+**Alternativa descartada:** arredondar só na saída — o total continuaria a não somar os itens. Arredondar o limite
+no leitor — o limite ampliado depende do dia de viagem, que só o `Motor` conhece.
+**Consequência:** `AplicadorLimites` ganha um passo; a hospedagem (`limite × diárias`, inteiro vezes duas casas) não
+precisa, pois já é exata.
+
+### DT-018 — Faixas de valor e de data e falha inesperada como erro de entrada
+
+**Contexto:** a spec 2.3 (D-013, AMB-039, seção 4.1.3) fixa faixas para que nenhuma conta nem data estoure e proíbe
+exceção não tratada.
+**Decisão:** as faixas são constantes do `Cli`, em `LeitorJson` (`ExigirFaixa`, `ExigirDataNaFaixa`), usadas pelos
+três leitores; fora delas, `SolicitacaoInvalidaException` citando o campo. Número que não cabe em `decimal`
+(`TryGetDecimal` falso) é tratado do mesmo modo. `ComandoCalcular` envolve a leitura e o cálculo num `catch` final: qualquer
+exceção que não seja a de entrada inválida sai com código 1, a mensagem em `stderr` com o rótulo do arquivo ou
+`Falha inesperada:`, só `Message` (sem `ToString()`, sem pilha). O `Core` continua sem validação (DT-010).
+**Alternativa descartada:** `checked` e captura de `OverflowException` no `Core` — esconderia o erro dentro da regra e
+o `Core` teria de conhecer o formato de mensagem do `Cli`. Faixa de datas `0001..9998` — `data + diárias` ainda
+estoura num período longo; 1900 a 2100 com período de até 73.414 dias, não.
+**Consequência:** as faixas viram um teste por campo, nas duas bordas. Mudá-las é mexer em constantes e na spec.
+
+### DT-019 — Chave de política vazia ou repetida
+
+**Contexto:** a spec 2.3 (D-013, AMB-040) invalida o arquivo de política cuja chave de categoria ou de centro de custo
+padroniza para vazio.
+**Decisão:** `LeitorPolitica` checa `Normalizador.PadronizarTexto(chave) == ""` para `padrao`, `centros_custo` e
+cada categoria dentro de um centro, e lança com o caminho do campo (`padrao.---`, `centros_custo.!!!`). As chaves
+repetidas depois de padronizar, que o leitor já recusava, ganham teste.
+**Alternativa descartada:** ignorar a chave vazia — o arquivo teria um limite que nunca é usado, sem aviso.
+**Consequência:** só `LeitorPolitica` e seus testes; o `Core` não vê chave vazia.
+
+### DT-020 — `ignorado` fora da detecção de duplicata
+
+**Contexto:** a spec 2.3 (D-013, AMB-041, RN-003, RN-006, seção 8) tira da duplicata a despesa cujo valor em BRL é zero
+ou negativo.
+**Decisão:** `ResolvedorDuplicatas.Resolver` filtra, antes de agrupar, as despesas com `ValorArredondado <= 0` (a
+mesma condição da `RegraValorPositivo`, que precisa continuar a única definição de "não positivo": o filtro chama o
+mesmo método de predicado). A chave de duplicata continua com `ValorOriginal` (D-007). Despesa sem taxa
+(`ValorArredondado` nulo) **não** é filtrada: a regra 1 da seção 8 a recusa primeiro.
+**Alternativa descartada:** trocar a chave para o valor em BRL — reabre a AMB-030. Filtrar depois de agrupar — a
+mantida já teria sido escolhida entre elas.
+**Consequência:** `ResolvedorDuplicatas` e `CalendarioViagem` (que usa o resultado) não mudam de assinatura.
+
+### DT-021 — Competência validada só no formato
+
+**Contexto:** a spec 2.3 (D-013, AMB-042) exige `AAAA-MM` e não cruza a competência com o período.
+**Decisão:** `LeitorSolicitacao` valida `periodo.competencia` com a expressão `^[0-9]{4}-(0[1-9]|1[0-2])$` (só
+ASCII, sem espaços nas pontas) e cita `periodo.competencia`; o texto continua indo para a saída como veio. A
+cotação sem prazo (AMB-043) não muda código: `TabelaCambio.Taxa` já devolve a última anterior; o teste fixa isso.
+**Alternativa descartada:** analisar com `DateOnly.TryParseExact` — o texto não é uma data completa e a análise pode
+depender de opções de cultura; a expressão é explícita e igual à spec.
+**Consequência:** nenhuma outra peça lê a competência.
+
+### DT-022 — Rótulos de erro, saída igual à entrada e opções
+
+**Contexto:** a spec 2.3 (D-013, AMB-044, seção 4) rotula os erros, proíbe `--output` igual a uma entrada e fixa a
+forma das opções.
+**Decisão:** `ComandoCalcular` envolve cada leitura no seu `try`, com o rótulo (`Política inválida:`, `Câmbio inválido:`,
+`Solicitação inválida:`); a leitura do arquivo (inexistente, ilegível) já lança `SolicitacaoInvalidaException`. Depois
+de ler as opções e de confirmar que nenhuma falta (na ordem `--input`, `--output`, `--politica`, `--cambio`, como já
+é), compara `Path.GetFullPath(--output)` com o de cada entrada, com `StringComparison.OrdinalIgnoreCase` no Windows
+(`OperatingSystem.IsWindows()`) e `Ordinal` nos demais; igual: código 2 e `SAIDA_IGUAL_A_ENTRADA: ...`, antes de abrir
+qualquer arquivo. Links não são resolvidos. `--opcao=valor` já cai em "opção desconhecida" (código 2) e só ganha teste.
+**Alternativa descartada:** comparar identidade de arquivo (`FileInfo`, `inode`) — resolveria links, mas exige o
+arquivo existir e a spec declara que não resolve. Gravar por cima, confiando na gravação segura (DT-005) — ela
+protege de falha no meio da escrita, não de apagar a política.
+**Consequência:** o `--output` só é comparado com arquivos que o comando lê; quem aponta para um link para a entrada
+passa. É limite declarado na spec.
+
 ## 6. Estratégia de testes
 
 - **Nível:** maioria unitária sobre o `Core` (uma classe por regra); poucos testes de leitura e
@@ -354,7 +431,7 @@ continuar, com nome que diga o que são (`PoliticasDeTeste.SoPadrao`, no lugar d
 | ----------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
 | Mudança do dia 2 não cabe no modelo (ex.: campo novo ou regra entre despesas) | Média         | Spec e `DECISIONS.md` primeiro; ajustar o tipo ou incluir um pré-cálculo como o de viagem         |
 | Arquivo de política ou de câmbio com formato diferente do da spec 4.1         | Média         | `LeitorPolitica` e `LeitorCambio` rejeitam citando o campo (RN-012); o formato muda na spec antes |
-| Taxa desatualizada: a última cotação anterior pode ter muitos dias            | Baixa         | `data_taxa` na saída mostra a cotação usada; limite de dias fica como pergunta ao RH              |
+| Taxa desatualizada: a última cotação anterior pode ter muitos dias            | Baixa         | Aceito, sem prazo (AMB-043); `data_taxa` na saída mostra a cotação; o prazo é pergunta ao RH      |
 | Descrição de diárias fora do padrão previsto                                  | Média         | Vale 1 diária (RN-008); se o padrão mudar, muda na spec antes                                     |
 | Número solto lido como diárias (`dia 22 noite`); a maior ocorrência vence     | Baixa         | Aceito (decisão do autor, D-005); o teto são os dias do período                                   |
 | Ambiente de correção sem .NET 10                                              | Baixa         | README declara o pré-requisito e a versão                                                         |
