@@ -10,38 +10,42 @@ namespace Reembolso.Core;
 /// </summary>
 public sealed class Motor
 {
-    private readonly PoliticaAplicada _politica;
-    private readonly AplicadorLimites _limites;
+    private readonly Politica _politica;
+    private readonly TabelaCambio _cambio;
 
     // A ordem desta lista é a da spec, seção 8 (DT-003). A primeira regra que elimina define o motivo.
     private readonly IReadOnlyList<IRegraEliminatoria> _regras =
     [
+        new RegraMoedaComTaxa(),
         new RegraValorPositivo(),
         new RegraPeriodo(),
+        new RegraVigenciaDaPolitica(),
         new RegraCategoriaDaPolitica(),
         new RegraDuplicata(),
         new RegraNotaFiscal(),
         new RegraDiariasValidas(),
     ];
 
-    // Provisório até a T-028: recebe a política já resolvida (RN-013); depois recebe a Politica e a TabelaCambio.
-    public Motor(PoliticaAplicada politica)
+    public Motor(Politica politica, TabelaCambio cambio)
     {
         ArgumentNullException.ThrowIfNull(politica);
+        ArgumentNullException.ThrowIfNull(cambio);
 
         _politica = politica;
-        _limites = new AplicadorLimites(politica);
+        _cambio = cambio;
     }
 
     public Resultado Calcular(Solicitacao solicitacao)
     {
         ArgumentNullException.ThrowIfNull(solicitacao);
 
+        var aplicada = ResolvedorPolitica.Resolver(_politica, solicitacao.Colaborador.CentroCusto);
+        var limites = new AplicadorLimites(aplicada);
         var periodo = solicitacao.Periodo;
-        var normalizadas = Normalizador.Normalizar(solicitacao.Despesas);
+        var normalizadas = ConversorMoeda.Converter(Normalizador.Normalizar(solicitacao.Despesas), _cambio);
         var duplicatas = ResolvedorDuplicatas.Resolver(normalizadas, periodo);
-        var diasDeViagem = CalendarioViagem.ApurarDiasDeViagem(normalizadas, duplicatas.Copias, periodo);
-        var contexto = new ContextoAvaliacao(periodo, _politica, duplicatas.Copias, duplicatas.MantidasComNotaHerdada);
+        var diasDeViagem = CalendarioViagem.ApurarDiasDeViagem(normalizadas, duplicatas.Copias, periodo, aplicada.Vigencia);
+        var contexto = new ContextoAvaliacao(periodo, aplicada, duplicatas.Copias, duplicatas.MantidasComNotaHerdada);
 
         var eliminadas = new Dictionary<int, Eliminacao>();
         var sobreviventes = new List<DespesaNormalizada>();
@@ -61,15 +65,15 @@ public sealed class Motor
             }
         }
 
-        var decisoesDeLimite = _limites.AplicarDiarios(sobreviventes, diasDeViagem)
-            .Concat(_limites.AplicarHospedagem(sobreviventes, periodo))
+        var decisoesDeLimite = limites.AplicarDiarios(sobreviventes, diasDeViagem)
+            .Concat(limites.AplicarHospedagem(sobreviventes, periodo))
             .ToDictionary(decisao => decisao.Id);
 
         var itens = normalizadas
             .Select(despesa => MontarItem(despesa, eliminadas, decisoesDeLimite, diasDeViagem))
             .ToList();
 
-        return new Resultado(solicitacao.Colaborador, periodo, _politica, Somar(itens), itens);
+        return new Resultado(solicitacao.Colaborador, periodo, aplicada, Somar(itens), itens);
     }
 
     private static ResultadoItem MontarItem(
@@ -121,9 +125,10 @@ public sealed class Motor
     /// <summary>Spec 4.2: o total solicitado não inclui os itens ignorados; o não reembolsável é a diferença.</summary>
     private static Resumo Somar(IReadOnlyList<ResultadoItem> itens)
     {
+        // Itens sem valor em BRL (moeda sem taxa, RN-014) ficam fora do total solicitado.
         var solicitado = itens
-            .Where(item => item.Status != Status.Ignorado)
-            .Sum(item => item.ValorSolicitado ?? 0m);
+            .Where(item => item.Status != Status.Ignorado && item.ValorSolicitado is not null)
+            .Sum(item => item.ValorSolicitado!.Value);
         var reembolsavel = itens.Sum(item => item.ValorReembolsavel);
 
         return new Resumo(solicitado, reembolsavel, solicitado - reembolsavel);

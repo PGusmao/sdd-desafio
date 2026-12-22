@@ -8,17 +8,20 @@ namespace Reembolso.Cli;
 /// </summary>
 internal static class PoliticaProvisoria
 {
-    public static PoliticaAplicada V3(string centroCusto) => new(
+    public static Politica V3 { get; } = new(
         Versao: "v3",
         Vigencia: new DateOnly(2026, 1, 1),
-        CentroCusto: centroCusto,
-        Origem: OrigemPolitica.Padrao,
         PisoNotaFiscal: 100m,
         AcrescimoViagemPercentual: 50m,
-        Limites:
-        [
-            new("alimentacao", 60m, Periodicidade.Dia, OrigemPolitica.Padrao),
-            new("hospedagem", 250m, Periodicidade.Diaria, OrigemPolitica.Padrao),
-            new("transporte_urbano", 80m, Periodicidade.Dia, OrigemPolitica.Padrao),
-        ]);
+        Padrao: new Dictionary<string, LimiteCategoria>
+        {
+            ["alimentacao"] = new(60m, Periodicidade.Dia),
+            ["hospedagem"] = new(250m, Periodicidade.Diaria),
+            ["transporte_urbano"] = new(80m, Periodicidade.Dia),
+        },
+        CentrosCusto: new Dictionary<string, IReadOnlyDictionary<string, LimiteCategoria>>());
+
+    /// <summary>Sem arquivo <c>--cambio</c> ainda: tabela vazia, então despesa em outra moeda é recusada (RN-014).</summary>
+    public static TabelaCambio CambioVazio { get; } =
+        new(new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>());
 }

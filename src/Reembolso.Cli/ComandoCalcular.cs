@@ -32,7 +32,7 @@ public static class ComandoCalcular
         try
         {
             var solicitacao = LeitorSolicitacao.LerArquivo(entrada);
-            resultado = new Motor(PoliticaProvisoria.V3(solicitacao.Colaborador.CentroCusto)).Calcular(solicitacao);
+            resultado = new Motor(PoliticaProvisoria.V3, PoliticaProvisoria.CambioVazio).Calcular(solicitacao);
         }
         catch (SolicitacaoInvalidaException e)
         {

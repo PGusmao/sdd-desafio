@@ -10,6 +10,9 @@ public static class PoliticasDeTeste
 {
     public static readonly DateOnly Vigencia = new(2026, 1, 1);
 
+    /// <summary>Tabela de câmbio vazia: serve a quem só tem despesas em BRL.</summary>
+    public static TabelaCambio SemCambio { get; } = new(new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>());
+
     /// <summary>A política do enunciado como lida do arquivo (só <c>padrao</c>, sem centros de custo).</summary>
     public static Politica V3Arquivo { get; } = new(
         Versao: "v3",

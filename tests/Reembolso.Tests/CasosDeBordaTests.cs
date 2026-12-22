@@ -24,7 +24,7 @@ public class CasosDeBordaTests
         new(id, DateOnly.Parse(data, System.Globalization.CultureInfo.InvariantCulture), categoria, descricao, fornecedor, valor, nota);
 
     private static Resultado Calcular(params Despesa[] despesas) =>
-        new Motor(PoliticasDeTeste.V3).Calcular(new Solicitacao(Marina, Julho, despesas));
+        new Motor(PoliticasDeTeste.V3Arquivo, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho, despesas));
 
     // RN-001 + RN-007: o arredondamento acontece antes da regra da nota (spec 7: "Arredondamento cruza a fronteira")
 
