@@ -10,6 +10,51 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-013 — Lacunas da revisão adversarial: centavos do limite ampliado, faixas, política, duplicata, competência, câmbio e CLI (spec 2.2 → 2.3) · `2026-12-22`
+
+**Gatilho:** o autor pediu para procurar lacunas e contraexemplos antes de dar o desafio por concluído. Uma revisão
+adversarial do código e da spec 2.2 achou sete problemas; o autor aprovou corrigir todos ("Aprovo a correção dos bugs e
+lacunas, documente na spec, plan e task e decision"). Esta decisão agrupa os sete, que nascem da mesma revisão; cada um
+tem a sua AMB (038 a 044).
+
+**O que mudou na spec:**
+
+| Regra                                        | De                                                                                                                                      | Para                                                                                                                                                                                                    |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RN-001, RN-010, 4.1.1 (AMB-038, **nova**)    | O limite ampliado em viagem (`limite × (1 + p/100)`) não era arredondado: 30,01 a 50% dava 45,015 e o total deixava de somar            | O limite ampliado é arredondado pela RN-001 antes de uso, de `limite_aplicado` e da justificativa (45,02; 80,00); `limite` e `nota_fiscal_obrigatoria_acima_de` têm no máximo duas casas                |
+| RN-012, 4.1.3 (**nova**), AMB-039 (**nova**) | Valor, taxa e data sem faixa: `valor` de 10²⁸ ou data em `9999-12-31` podiam estourar a conta; falha inesperada podia sair como exceção | Faixas: valor e limite até 10¹², percentual até 1.000, taxa até 10⁶, datas de 1900 a 2100; fora delas, código 1 citando o campo. Qualquer falha inesperada sai com código 1 e mensagem                  |
+| RN-002, RN-012, 4.1.1 (AMB-040, **nova**)    | Chave de categoria ou de centro de custo da política que padroniza para vazio era aceita; chave repetida só era vedada no código        | Chave vazia ou repetida depois de padronizada torna o arquivo inválido, citando o campo; a categoria vazia de **despesa** continua fora da política                                                     |
+| RN-003, RN-006, seção 8 (AMB-041, **nova**)  | Despesa `ignorado` entrava na detecção de duplicata; 0,0004 USD podia ser a mantida e recusar o 0,004 USD (R$ 0,02) como cópia          | `ignorado` não entra na duplicata, nem como mantida nem como cópia; a chave segue usando o valor original arredondado                                                                                   |
+| RN-012, 4.1 (AMB-042, **nova**)              | `periodo.competencia` era qualquer texto, e a spec dizia só "informativo"                                                               | Deve ser `AAAA-MM` (mês 01 a 12), senão código 1; não precisa coincidir com `inicio` e `fim`                                                                                                            |
+| RN-014, 4.1.2 (AMB-043, **nova**)            | A última cotação anterior valia sem que a spec dissesse até quando                                                                      | Sem prazo máximo, por decisão consciente; a `data_taxa` da saída é o registro de auditoria                                                                                                              |
+| Seção 4, RN-012, AMB-037, AMB-044 (**nova**) | `--output` podia ser o próprio arquivo de entrada; erro de arquivo sem rótulo; `--opcao=valor` e a ordem das opções não estavam na spec | `SAIDA_IGUAL_A_ENTRADA` (código 2); mensagens `Política inválida:`, `Câmbio inválido:`, `Solicitação inválida:`; `--opcao=valor` é uso incorreto; ordem `--input`, `--output`, `--politica`, `--cambio` |
+
+Também entraram 19 linhas na seção 7, dois critérios novos na seção 9, duas perguntas ao RH na seção 10 e a seção 4.1.3.
+Na seção 9 foram marcados os critérios que os testes existentes já demonstram, com o nome do teste.
+
+**Por quê:** cada item tinha um contraexemplo em que a spec deixava o resultado ao acaso do código: um total que não
+soma os itens, uma exceção com _stack trace_, uma despesa válida recusada por duplicata de uma despesa sem valor, um
+arquivo de política sobrescrito pela própria saída. A spec é quem decide (CLAUDE.md); o que o código já fazia de
+razoável (a ordem das opções, chaves repetidas) só passa a estar escrito.
+
+**O que isso invalidou:** nada que já passe nos testes: as tabelas 9.1 a 9.4 não mudam, pois nenhum fixture tem limite
+com mais de duas casas, valor fora da faixa, `ignorado` com chave igual a outra despesa ou `competencia` fora do
+formato. Muda o código: `AplicadorLimites` (arredondamento), os quatro leitores (casas, faixas, chaves vazias,
+competência), `ResolvedorDuplicatas` e `ComandoCalcular` (rótulos, saída igual à entrada, falha inesperada).
+
+**Pontos ainda a revisar:** os valores das faixas (10¹², 1.000, 10⁶, 1900 a 2100) e os nomes dos rótulos e de
+`SAIDA_IGUAL_A_ENTRADA` foram propostos pelo Claude, não escolhidos pelo autor. As datas ficam em 1900 a 2100 porque
+`0001..9998` ainda deixa `data + diárias` estourar num período longo. Estão como _A revisar_ nas AMB-039, 037 e 044.
+
+**Tasks afetadas:** T-036 a T-041 (novas, `fix`/`feat`): limite ampliado e duas casas (T-036), faixas e falha
+inesperada (T-037), chaves vazias da política (T-038), `ignorado` fora da duplicata (T-039), competência e cotação sem
+prazo (T-040) e detalhes da CLI (T-041). A tabela de cobertura volta a `[ ]` nas regras tocadas.
+
+**Custo:** 4 arquivos de documentação (`spec.md`, `plan.md`, `tasks.md`, `DECISIONS.md`) e, nas seis tasks, cerca de 10
+arquivos de código e teste.
+
+---
+
 ## D-012 — A "política v3" deixa de existir; política é sempre arquivo (spec 2.1 → 2.2) · `2026-12-22`
 
 **Gatilho:** ao analisar o envelope, o autor notou que a v3 era uma regra fixa no código e que agora a política é um
