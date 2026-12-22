@@ -191,7 +191,7 @@ fazia a categoria vazia de uma despesa ser paga. Mais quatro lacunas de spec (it
 usavam limites "redondos" e valores comuns: o mesmo limite da lição do D-001. Corrigi na ordem do projeto: decisão D-013 e spec 2.3
 primeiro, depois T-036 a T-041 (6 tasks, 7 arquivos de código, +150/−8 linhas; 7 de teste, +853). Os totais da seção 9 não
 mudaram. Limite honesto: a revisão também foi feita por um agente de IA, e os tetos de valor e data (10¹², 1900 a 2100) e os nomes
-dos códigos de erro foram escolhas do Claude que aprovei em bloco, sem consultar o RH; seguem na spec 2.3 como "A revisar" nas AMB-039, AMB-037 e AMB-044.
+dos códigos de erro foram escolhas do Claude que depois revisei e confirmei (22/12, junto com as demais AMBs "A revisar"), sem consultar o RH.
 
 ---
 

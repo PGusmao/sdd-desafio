@@ -544,7 +544,7 @@ processada.
 ## 6. Ambiguidades identificadas e decisões
 
 **Origem da decisão:** _Decidida_ = escolhida por mim; _A revisar_ = proposta do agente ainda
-não confirmada.
+não confirmada. Em 2026-12-22 o autor revisou todas as propostas pendentes, e nenhuma ficou como _A revisar_.
 
 ### AMB-001 — Unidade do limite diário
 
@@ -804,7 +804,7 @@ recusa a categoria? E a hospedagem ainda comprova viagem?
 modelo próprio de justificativa. A hospedagem continua comprovando viagem (RN-009).
 **Justificativa:** "não reembolsa de forma alguma" é recusa, não corte de excedente. A estadia aconteceu
 (AMB-009) e os dias de viagem valem para a alimentação e o transporte.
-**Regra afetada:** RN-005, RN-009 · _Decidida_ (o modelo da justificativa, _A revisar_)
+**Regra afetada:** RN-005, RN-009 · _Decidida_ (o modelo da justificativa; revisada em 2026-12-22)
 
 ### AMB-027 — Viagem amplia a representação
 
@@ -815,7 +815,7 @@ modelo próprio de justificativa. A hospedagem continua comprovando viagem (RN-0
 O percentual vem do arquivo. A versão 2.0 não ampliava a `representacao` (revisto em D-009).
 **Justificativa:** decisão do autor, ao reler o requisito: "limites ampliados em 50%" vale para os limites
 diários; usar a periodicidade do arquivo evita uma lista de categorias no código.
-**Regra afetada:** RN-010 · _Decidida_ (que toda categoria `dia` amplia, e não só as três conhecidas, _A revisar_)
+**Regra afetada:** RN-010 · _Decidida_ (que toda categoria `dia` amplia, e não só as três conhecidas; revisada em 2026-12-22)
 
 ### AMB-028 — Qual taxa vale em cada dia
 
@@ -833,7 +833,7 @@ Não há calendário no sistema (seção 3): a data vem da tabela.
 **O que não está claro:** GBP (e-006) não está na tabela; e uma despesa anterior à primeira cotação?
 **Decisão:** o item é recusado (`MOEDA_SEM_TAXA`), `valor_solicitado` nulo e fora dos totais; a solicitação segue.
 **Justificativa:** o mesmo raciocínio da AMB-023: rejeitar a solicitação inteira puniria as outras despesas.
-**Regra afetada:** RN-014 · _Decidida_ (o item fora dos totais, _A revisar_)
+**Regra afetada:** RN-014 · _Decidida_ (o item fora dos totais; revisada em 2026-12-22)
 
 ### AMB-030 — Em que valor avaliar nota, limite e duplicata
 
@@ -853,7 +853,7 @@ não são cópias, mesmo que valham o mesmo em reais.
 **Decisão:** falha: `--politica` e `--cambio` são obrigatórios; as mensagens são `POLITICA_NAO_INFORMADA` e
 `CAMBIO_NAO_INFORMADO`, com código 2. Arquivo ilegível ou inválido: código 1 e sem resultado.
 **Justificativa:** uma política embutida seria a segunda fonte, que pode divergir da vigente.
-**Regra afetada:** RN-012 · _Decidida_ (`CAMBIO_NAO_INFORMADO` e o código 2, _A revisar_)
+**Regra afetada:** RN-012 · _Decidida_ (`CAMBIO_NAO_INFORMADO` e o código 2; revisada em 2026-12-22)
 
 **Nota (D-012):** não existe "política v3" embutida. O texto original do RH (a "política v3", citado entre aspas
 nas AMBs) é o requisito de origem; no sistema ele é só a seção `padrao` de um arquivo, e `--politica` é sempre
@@ -866,7 +866,7 @@ obrigatório.
 **Decisão:** despesa anterior à vigência é recusada (`LANCAMENTO_FORA_DA_POLITICA_VIGENTE`); a partir dela, regras
 normais. Sem data de fim. A regra vem logo depois do período (seção 8).
 **Justificativa:** só há uma política no arquivo; aplicá-la a datas anteriores seria supor que valia.
-**Regra afetada:** RN-015 · _Decidida_ (o nome do motivo sem acento e a posição na ordem, _A revisar_)
+**Regra afetada:** RN-015 · _Decidida_ (o nome do motivo sem acento e a posição na ordem; revisada em 2026-12-22)
 
 ### AMB-033 — Moeda ausente ou mal escrita
 
@@ -874,7 +874,7 @@ normais. Sem data de fim. A regra vem logo depois do período (seção 8).
 **O que não está claro:** `moeda: null`, `""` ou `"EURO"`?
 **Decisão:** ausente vale `BRL`; nula também; vazia ou fora de três letras rejeita a solicitação (RN-012).
 **Justificativa:** campo não informado é padrão BRL; texto inválido é erro de digitação, não moeda.
-**Regra afetada:** RN-012, RN-014 · _Decidida_ (nulo e vazio, _A revisar_)
+**Regra afetada:** RN-012, RN-014 · _Decidida_ (nulo e vazio; revisada em 2026-12-22)
 
 ### AMB-034 — Hospedagem sem taxa comprova viagem
 
@@ -882,7 +882,7 @@ normais. Sem data de fim. A regra vem logo depois do período (seção 8).
 **O que não está claro:** hospedagem em moeda sem cotação não tem valor em BRL; comprova viagem?
 **Decisão:** não: o valor em BRL é desconhecido e a RN-009 exige valor positivo.
 **Justificativa:** consequência direta de a conversão vir antes de tudo (RN-014).
-**Regra afetada:** RN-009, RN-014 · _A revisar_
+**Regra afetada:** RN-009, RN-014 · _Decidida_ (revisada em 2026-12-22)
 
 ### AMB-035 — Percentual e taxa com duas casas decimais
 
@@ -916,7 +916,7 @@ rótulo do arquivo (`Política inválida:`, `Câmbio inválido:`, `Solicitação
 suportada (AMB-044).
 **Justificativa:** decisão do autor: aceita a ordem já implementada; é determinística e a política é o que
 define o restante.
-**Regra afetada:** RN-012 · _Decidida_ (os rótulos, a ordem das opções e `SAIDA_IGUAL_A_ENTRADA`, _A revisar_)
+**Regra afetada:** RN-012 · _Decidida_ (os rótulos, a ordem das opções e `SAIDA_IGUAL_A_ENTRADA`; revisada em 2026-12-22)
 
 ### AMB-038 — Limite ampliado em viagem tem centavos exatos
 
@@ -942,7 +942,7 @@ código 1, citando o campo). Qualquer falha inesperada também sai com código 1
 pagar R$ 10¹² por um item de reembolso de despesa corporativa. As datas só de 1900 a 2100 porque
 `0001..9998` ainda deixaria `data + diárias` estourar em um período longo. Os valores das faixas foram
 escolhidos pelo agente, não pelo RH.
-**Regra afetada:** RN-012 · _Decidida_ (que o estouro é erro de entrada, D-013; os valores das faixas, _A revisar_)
+**Regra afetada:** RN-012 · _Decidida_ (que o estouro é erro de entrada, D-013; os valores das faixas; revisada em 2026-12-22)
 
 ### AMB-040 — Nome de categoria ou de centro de custo que vira vazio na política
 
@@ -999,7 +999,7 @@ começa por `Política inválida:`, `Câmbio inválido:` ou `Solicitação invá
 (d) a primeira que falta, na ordem `--input`, `--output`, `--politica`, `--cambio` (é o que o sistema já fazia).
 **Justificativa:** gravar o resultado por cima da política ou do câmbio destruiria o dado de origem, e a gravação
 segura (DT-005) não protege disso. Sem rótulo, quem tem três arquivos não sabe qual corrigir.
-**Regra afetada:** seção 4, RN-012 · _Decidida_ (D-013; os rótulos e `SAIDA_IGUAL_A_ENTRADA`, _A revisar_)
+**Regra afetada:** seção 4, RN-012 · _Decidida_ (D-013; os rótulos e `SAIDA_IGUAL_A_ENTRADA`; revisada em 2026-12-22)
 
 ---
 

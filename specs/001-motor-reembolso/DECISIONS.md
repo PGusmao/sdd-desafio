@@ -42,9 +42,9 @@ com mais de duas casas, valor fora da faixa, `ignorado` com chave igual a outra 
 formato. Muda o código: `AplicadorLimites` (arredondamento), os quatro leitores (casas, faixas, chaves vazias,
 competência), `ResolvedorDuplicatas` e `ComandoCalcular` (rótulos, saída igual à entrada, falha inesperada).
 
-**Pontos ainda a revisar:** os valores das faixas (10¹², 1.000, 10⁶, 1900 a 2100) e os nomes dos rótulos e de
-`SAIDA_IGUAL_A_ENTRADA` foram propostos pelo Claude, não escolhidos pelo autor. As datas ficam em 1900 a 2100 porque
-`0001..9998` ainda deixa `data + diárias` estourar num período longo. Estão como _A revisar_ nas AMB-039, 037 e 044.
+**Revisado e confirmado pelo autor em 2026-12-22:** os valores das faixas (10¹², 1.000, 10⁶, 1900 a 2100) e os nomes dos rótulos e de
+`SAIDA_IGUAL_A_ENTRADA` foram propostos pelo Claude, não escolhidos pelo autor, e passaram a valer com a revisão. As datas ficam em 1900 a 2100 porque
+`0001..9998` ainda deixa `data + diárias` estourar num período longo. Eram _A revisar_ nas AMB-039, 037 e 044; agora estão _Decidida_.
 
 **Tasks afetadas:** T-036 a T-041 (novas, `fix`/`feat`): limite ampliado e duas casas (T-036), faixas e falha
 inesperada (T-037), chaves vazias da política (T-038), `ignorado` fora da duplicata (T-039), competência e cotação sem
@@ -368,9 +368,9 @@ descrição que se contradiz. Rejeitar a solicitação inteira (RN-012) derrubar
 por um erro de descrição; por isso só a hospedagem é recusada, e depois da nota, para que o `motivo`
 siga a ordem da seção 8. A lista de palavras é decisão do autor.
 
-**Ponto ainda a revisar:** o critério do sinal de menos foi proposto pelo Claude, não escolhido pelo
+**Revisado e confirmado pelo autor em 2026-12-22:** o critério do sinal de menos foi proposto pelo Claude, não escolhido pelo
 autor. O sinal só conta colado ao número e não a uma palavra anterior, para que `Hotel Rio - 2 diarias`
-(exemplo da própria spec) e `Hotel-2 diarias` continuem valendo 2. Está como _A revisar_ na AMB-023.
+(exemplo da própria spec) e `Hotel-2 diarias` continuem valendo 2. Estava como _A revisar_ na AMB-023; agora está _Decidida_.
 
 **O que isso invalidou:** código e testes da T-011 (`ExtrairDiarias`: nova expressão e retorno `int?`;
 30 casos usam "noites"), T-012 e T-014 (fixtures e tratamento de `null`), T-015 (regra nova na
