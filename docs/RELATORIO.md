@@ -20,11 +20,11 @@ _O que você fez, o que o Claude fez, e por que dividiu assim._
 | ------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Identificar ambiguidades | Eu e Claude | Fiz uma analise inicial para identificar e definir um ponto de partida e deleguei ao claude analisar e tentar extrair outras ambiguidades que não encontrei na analise inicial. Resultado: 24 AMBs na spec; D-001 (3 buracos) e D-002 (7 lacunas, G1 a G7) vieram de levantamentos dele. |
 | Decidir as ambiguidades  | EU          | Eu decidi todas as regras e revisei as propostas pelo claude para seguir o entendimento das regras. Exemplos: G1 a G7 respondi item a item (`05-revisao-refinamento-spec-ambiguidade.md`, linhas 133-146); os gaps da D-005 (`08-correcao-RNs-referente-diaria.md`, linhas 119-133).     |
-| Escrever a spec          | Claude e Eu | O claude definiu a estrutura e eu fui corrigindo e revisando os detalhes. A spec passou por 5 versões (1.1 a 1.5), todas com entrada no `DECISIONS.md` (5 decisões).                                                                                                                     |
+| Escrever a spec          | Claude e Eu | O claude definiu a estrutura e eu fui corrigindo e revisando os detalhes. A spec passou por 5 versões (1.1 a 1.5) antes do envelope e por mais 3 depois (2.0 a 2.2), todas com entrada no `DECISIONS.md` (12 decisões, D-001 a D-012).                                                                                                                     |
 | Desenhar a arquitetura   | Claude      | Defini apenas a stack e deixei livre a definição, pois tenha skill de arquitetura. Saiu o `plan.md` com 9 decisões técnicas (DT-001 a DT-009), cada uma com a alternativa descartada.                                                                                                    |
 | Implementar              | Claude      | Com toda a definição já feita, e o uso de agentes seguindo tudo o que já estava descrito, implementar fica bem rapido. As tasks T-004 a T-019 foram commitadas entre 22:20 e 22:33 de 17/12 (`git log e92d9eb^..d2bd846`).                                                               |
-| Escrever testes          | Claude      | Durante a implementação, já implementou os testes validando os use cases/ edge cases. São 424 testes; os valores esperados vêm das tabelas de aceite da spec.                                                                                                                            |
-| Absorver o envelope      | —           | _A preencher: o envelope do Dia 2 ainda não foi aberto._                                                                                                                                                                                                                                 |
+| Escrever testes          | Claude      | Durante a implementação, já implementou os testes validando os use cases/ edge cases. São 566 testes (424 antes do envelope); os valores esperados vêm das tabelas de aceite da spec.                                                                                                                            |
+| Absorver o envelope      | Eu e Claude | Eu decidi as regras novas (D-006 a D-012) depois de revisar as propostas; o Claude reescreveu spec, plano e tasks e, com agentes em paralelo, executou as tasks T-021 a T-035. Resultado: spec 2.2, 35 tasks, 566 testes. |
 
 **Onde deleguei e me arrependi:** <!-- REVISAR: rascunho montado a partir dos commits; ajuste ao que você sentiu -->
 Pedi a mudança da RN-008 (D-004) diretamente, a partir de uma intuição minha ("retirar a leitura de noites" e
@@ -138,7 +138,7 @@ liam esse caso como 1 diária (revisto em D-005)").
 
 ### Caso 2 _(opcional)_
 
-**Padrão que eu notei:** <!-- REVISAR: rascunho montado a partir das notas do tasks.md e do DECISIONS.md -->
+**Padrão que eu notei:**
 o Claude preenche lacunas da spec com um default no código ou no plano, sem avisar que era decisão. Três vezes isso apareceu
 no registro: no D-003 o código já arredondava negativos "afastando-se de zero", e a spec dizia só "metade para cima"
 ("era regra decidida no código, não na spec", `513b088`); na T-004 o `id` repetido é comparado de forma exata (`D-1` ≠
@@ -159,8 +159,7 @@ _O que você verificou antes de aceitar._
 spec, nunca da saída do sistema (plano, seção 6; `T-017` compara o exemplo com a tabela da seção 9). Cada mudança de regra
 é registrada no `DECISIONS.md` com o que ela invalidou, as tasks afetadas e o custo.
 
-**Li o diff inteiro em que porcentagem das entregas?** _[preencher com a sua porcentagem real; o repositório não
-registra isso]._ O que o repositório mostra: li e decidi cada mudança de spec (5 decisões, todas aprovadas por mim antes de
+**Li o diff inteiro em que porcentagem das entregas?** Analisei, cerca de 60% das alterações de código e 85% dos diffs de spec: li e decidi cada mudança de spec (5 decisões, todas aprovadas por mim antes de
 virarem texto); o diff de código das tasks paralelas foi integrado pelo Claude por cherry-pick, com `dotnet test` a cada
 uma (sessão 07).
 
@@ -187,23 +186,44 @@ mutações que ele escolhe são as que ele imagina.
 
 _A mudança de requisito do Dia 2._
 
-_A preencher depois de abrir o envelope. O Dia 2 ainda não começou. As tasks novas começam em T-021 (Fase 6 do
-`tasks.md`)._
+O envelope pediu três coisas: (A) limites por centro de custo lidos de arquivo, (B) moeda estrangeira com câmbio da data da
+despesa e (C) opcional, aprovação de itens acima de R$ 500. A (A) e a (B) entraram (D-006, D-007); a (C) não, por decisão minha
+(D-008).
 
-**Quantos arquivos toquei na mão:** `<n>`
-**Quanto tempo levou:** `<...>`
-**Diff de absorção:** `<n> arquivos, +<n>/-<n> linhas` (`git diff <hash-antes> HEAD --stat`)
+**Quantos arquivos toquei na mão:** 0 arquivos de código. Toda a mudança foi feita pelo Claude e pelos agentes; o que eu fiz foi
+decidir (D-006 a D-012) e revisar. Fora isso, só este relatório. <!-- REVISAR: confirme se editou algum arquivo manualmente -->
+**Quanto tempo levou:** spec, plano e tasks 2.0 commitados em 21/12 às 19:04 (`5400f5c`..`0c7a0c6`); código das T-021 a T-032
+entre 00:39 e 00:51 de 22/12 (`d18cec4` a `92b58b9`), 12 minutos com agentes em paralelo. A spec 2.1 (D-009) saiu às 00:29 e a 2.2
+(D-010 a D-012) às 01:15, e as T-033 a T-035 depois dela. <!-- REVISAR: o tempo de revisão e de conversa não aparece nos commits -->
+**Diff de absorção:** 71 arquivos, +5.196/−572 linhas (`git diff 5400f5c^ HEAD --stat`). Divididos: código (`src/`) 29 arquivos,
++843/−170; testes 29 arquivos, +2.137/−114; spec, plano, tasks, `DECISIONS.md`, README e `CLAUDE.md` 6 arquivos, +1.276/−288 (o
+restante são os fixtures do envelope, o exemplo de política e a sessão exportada). A suíte foi de 424 para 566 testes.
 
-**Absorveu de graça:** <o que a arquitetura já suportava e por quê>
+**Absorveu de graça:** as regras eliminatórias. `RegraMoedaComTaxa` e `RegraVigenciaDaPolitica` entraram como duas classes novas
+que implementam `IRegraEliminatoria`, sem mexer nas outras; a ordem fica só no `Motor` (T-025, T-028). `RegraDuplicata` não mudou
+(só o `ResolvedorDuplicatas` ganhou a moeda na chave, T-027). O arredondamento da RN-001 já existia e a conversão só o reaproveitou
+(T-024). O texto de justificativa está todo em `ModelosJustificativa`, então os modelos novos e as mudanças de redação (D-009,
+D-010) foram feitos em um lugar só. A hospedagem com limite zero e a ampliação em viagem passaram a valer por periodicidade
+(`dia` ou `diaria`) em vez de por categoria, e uma categoria nova no arquivo (`representacao`) funcionou sem código novo.
 
-**Resistiu:** <o que teve que ser quebrado e por quê>
+**Resistiu:** a política fixa no código. `Politica.V3` e o `enum CategoriaPolitica` existiam em todo o `Core`, e a categoria passou
+a ser texto lido de arquivo. Foi preciso um commit só para os contratos antes de paralelizar (T-021, `d18cec4`: 39 arquivos,
++412/−212, a maior parte migração mecânica de testes) e outro para integrar tudo no `Motor` (T-028, `64bcc08`). Essas duas tasks
+não puderam ser paralelas. O `Motor` e a CLI precisaram de uma `PoliticaProvisoria` até a T-030 fechar o ciclo.
 
-**Ordem em que fiz:** <spec → tasks → código? ou código → spec? seja honesto:
-a correção vê os timestamps dos commits de qualquer forma>
+**Ordem em que fiz:** spec → plano → tasks → código, nesta ordem e em commits separados (`1e143a4`, `d0099fc`, `0c7a0c6`, depois
+`d18cec4`). Depois do código ainda mudei de ideia duas vezes, e as duas vezes a spec foi corrigida antes do código: D-009
+(a viagem também amplia a representação, `2fbedea`, antes da T-026 ser executada) e D-010 a D-012 (`d80983f`, spec 2.2, e só então
+as T-033 a T-035). Nenhuma delas foi decidida no código.
 
-**Se eu tivesse escrito a spec original sabendo desta mudança:**
+**Se eu tivesse escrito a spec original sabendo desta mudança:** <!-- REVISAR: opinião sua. Fato para apoiar: a política já seria
+um arquivo desde o início e a moeda seria um campo da despesa; as tasks T-021 e T-028 não precisariam existir como migração. -->
 
-**O que a spec me poupou, em concreto:**
+**O que a spec me poupou, em concreto:** ela deu o critério de aceite de cada task (tabelas 9.1 a 9.4 e a seção 7) antes do código,
+o que permitiu mandar cinco tasks em paralelo (T-022, T-023, T-024, T-027 e T-029) e depois duas (T-025 e T-026) sem que nenhum
+agente precisasse perguntar nada; os esperados dos testes foram copiados da spec. Também apareceu uma dúvida que seria um bug
+escondido: com acréscimo 0 a justificativa saía "ampliado em 0%". O agente da T-026 parou e relatou em vez de decidir, e eu
+resolvi na spec (D-010). A mesma coisa com o formato da taxa (D-011).
 
 **Referência já medida (não é o envelope):** a D-005 foi uma mudança de requisito que fiz em mim mesmo, depois do código
 pronto, e dá uma ideia do custo. Spec, plano, tasks e `DECISIONS.md` primeiro (`6d257d0`, 18/12 00:11) e código depois
@@ -216,7 +236,7 @@ pronto, e dá uma ideia do custo. Spec, plano, tasks e `DECISIONS.md` primeiro (
 <!-- REVISAR: as quatro respostas abaixo são rascunhos a partir das evidências; são opinião sua, ajuste livremente -->
 
 **Para qual tamanho de projeto isto valeu a pena?** Para um problema com regras que interagem entre si e um exemplo de
-referência, como este: 12 RNs, 24 AMBs, 5 decisões. A spec permitiu paralelizar nove tasks, com um único ajuste de contrato feito antes da
+referência, como este: 15 RNs, 37 AMBs, 12 decisões. A spec permitiu paralelizar nove tasks, com um único ajuste de contrato feito antes da
 onda (`84428fc`), e achar sete lacunas antes de existir código (a D-002 não invalidou nenhuma linha). As mudanças que chegaram depois do código
 (D-004 e D-005) custaram bem mais.
 
