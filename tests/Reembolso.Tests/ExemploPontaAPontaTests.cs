@@ -66,7 +66,11 @@ public sealed class ExemploPontaAPontaTests : IDisposable
         using var stdout = new StringWriter();
         using var stderr = new StringWriter();
 
-        var codigo = ComandoCalcular.Executar(["calcular", "--input", CaminhoExemplo(), "--output", saida], stdout, stderr);
+        var codigo = ComandoCalcular.Executar([
+            "calcular", "--input", CaminhoExemplo(), "--output", saida,
+            "--politica", Path.Combine(RaizDoRepositorio(), "exemplos", "politica-v3.json"),
+            "--cambio", Path.Combine(RaizDoRepositorio(), "Envelope-02", "cambio.json"),
+        ], stdout, stderr);
 
         Assert.True(codigo == 0, $"CLI saiu com código {codigo}. stderr: {stderr}");
         Assert.True(File.Exists(saida));

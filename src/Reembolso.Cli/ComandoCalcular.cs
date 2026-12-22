@@ -4,7 +4,7 @@ using Reembolso.Core.Dominio;
 namespace Reembolso.Cli;
 
 /// <summary>
-/// Comando <c>calcular --input &lt;arquivo&gt; --output &lt;arquivo&gt;</c> (spec seção 4, RN-012, DT-005).
+/// Comando <c>calcular --input --output --politica --cambio</c> (spec seção 4, RN-012, DT-005, DT-010).
 /// Códigos de saída: 0 sucesso; 1 entrada inválida/ilegível ou falha ao gravar; 2 uso incorreto.
 /// </summary>
 public static class ComandoCalcular
@@ -13,7 +13,7 @@ public static class ComandoCalcular
     public const int EntradaInvalida = 1;
     public const int UsoIncorreto = 2;
 
-    private const string Uso = "Uso: calcular --input <arquivo> --output <arquivo>";
+    private const string Uso = "Uso: calcular --input <arquivo> --output <arquivo> --politica <arquivo> --cambio <arquivo>";
 
     public static int Executar(string[] args, TextWriter saida, TextWriter erro)
     {
@@ -21,7 +21,7 @@ public static class ComandoCalcular
         ArgumentNullException.ThrowIfNull(saida);
         ArgumentNullException.ThrowIfNull(erro);
 
-        if (!TentarLerArgumentos(args, out var entrada, out var destino, out var problema))
+        if (!TentarLerArgumentos(args, out var argumentos, out var problema))
         {
             erro.WriteLine($"Erro de uso: {problema}");
             erro.WriteLine(Uso);
@@ -31,8 +31,10 @@ public static class ComandoCalcular
         Resultado resultado;
         try
         {
-            var solicitacao = LeitorSolicitacao.LerArquivo(entrada);
-            resultado = new Motor(PoliticaProvisoria.V3, PoliticaProvisoria.CambioVazio).Calcular(solicitacao);
+            var politica = LeitorPolitica.LerArquivo(argumentos.Politica);
+            var cambio = LeitorCambio.LerArquivo(argumentos.Cambio);
+            var solicitacao = LeitorSolicitacao.LerArquivo(argumentos.Entrada);
+            resultado = new Motor(politica, cambio).Calcular(solicitacao);
         }
         catch (SolicitacaoInvalidaException e)
         {
@@ -40,6 +42,7 @@ public static class ComandoCalcular
             return EntradaInvalida;
         }
 
+        var destino = argumentos.Destino;
         if (!TentarGravar(resultado, destino, out var falha))
         {
             erro.WriteLine($"Não foi possível gravar o resultado em '{destino}': {falha}");
@@ -50,12 +53,10 @@ public static class ComandoCalcular
         return Sucesso;
     }
 
-    private static bool TentarLerArgumentos(string[] args, out string entrada, out string destino, out string problema)
+    private static bool TentarLerArgumentos(string[] args, out Argumentos argumentos, out string problema)
     {
-        entrada = string.Empty;
-        destino = string.Empty;
-        string? input = null;
-        string? output = null;
+        argumentos = default;
+        var valores = new Dictionary<string, string>(StringComparer.Ordinal);
 
         if (args.Length == 0)
         {
@@ -72,7 +73,7 @@ public static class ComandoCalcular
         for (var i = 1; i < args.Length; i += 2)
         {
             var opcao = args[i];
-            if (opcao is not ("--input" or "--output"))
+            if (opcao is not ("--input" or "--output" or "--politica" or "--cambio"))
             {
                 problema = $"opção desconhecida '{opcao}'.";
                 return false;
@@ -84,46 +85,40 @@ public static class ComandoCalcular
                 return false;
             }
 
-            var valor = args[i + 1];
-            if (opcao == "--input")
+            if (!valores.TryAdd(opcao, args[i + 1]))
             {
-                if (input is not null)
-                {
-                    problema = "a opção '--input' foi repetida.";
-                    return false;
-                }
-
-                input = valor;
-            }
-            else
-            {
-                if (output is not null)
-                {
-                    problema = "a opção '--output' foi repetida.";
-                    return false;
-                }
-
-                output = valor;
+                problema = $"a opção '{opcao}' foi repetida.";
+                return false;
             }
         }
 
-        if (input is null)
+        foreach (var obrigatoria in new[] { "--input", "--output" })
         {
-            problema = "falta a opção '--input'.";
+            if (!valores.ContainsKey(obrigatoria))
+            {
+                problema = $"falta a opção '{obrigatoria}'.";
+                return false;
+            }
+        }
+
+        if (!valores.ContainsKey("--politica"))
+        {
+            problema = "POLITICA_NAO_INFORMADA: falta a opção '--politica'.";
             return false;
         }
 
-        if (output is null)
+        if (!valores.ContainsKey("--cambio"))
         {
-            problema = "falta a opção '--output'.";
+            problema = "CAMBIO_NAO_INFORMADO: falta a opção '--cambio'.";
             return false;
         }
 
-        entrada = input;
-        destino = output;
+        argumentos = new Argumentos(valores["--input"], valores["--output"], valores["--politica"], valores["--cambio"]);
         problema = string.Empty;
         return true;
     }
+
+    private readonly record struct Argumentos(string Entrada, string Destino, string Politica, string Cambio);
 
     // Gravação segura (DT-005): temporário na mesma pasta do destino, substituição só depois de gravar completo.
     private static bool TentarGravar(Resultado resultado, string destino, out string falha)

@@ -54,6 +54,10 @@ public sealed class ComandoCalcularTests : IDisposable
         return (codigo, saida.ToString(), erro.ToString());
     }
 
+    private static string Politica => Path.Combine(RaizDoRepositorio(), "exemplos", "politica-v3.json");
+
+    private static string Cambio => Path.Combine(RaizDoRepositorio(), "Envelope-02", "cambio.json");
+
     private string[] ArquivosTemporarios() => Directory.GetFiles(_pasta, "*.tmp");
 
     private static string RaizDoRepositorio()
@@ -72,7 +76,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Caminho("saida.json");
 
-        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida);
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(0, codigo);
         Assert.Equal(string.Empty, erro);
@@ -89,7 +93,7 @@ public sealed class ComandoCalcularTests : IDisposable
         var saida = Caminho("saida.json");
         var exemplo = Path.Combine(RaizDoRepositorio(), "exemplos", "despesas-exemplo.json");
 
-        var (codigo, _, _) = Rodar("calcular", "--input", exemplo, "--output", saida);
+        var (codigo, _, _) = Rodar("calcular", "--input", exemplo, "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(0, codigo);
         using var json = JsonDocument.Parse(File.ReadAllText(saida));
@@ -101,7 +105,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Caminho("saida.json");
 
-        Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida);
+        Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         var bytes = File.ReadAllBytes(saida);
         Assert.False(bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF);
@@ -112,7 +116,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Caminho("saida.json");
 
-        var (codigo, _, _) = Rodar("calcular", "--output", saida, "--input", Entrada(EntradaMinima));
+        var (codigo, _, _) = Rodar("calcular", "--cambio", Cambio, "--output", saida, "--politica", Politica, "--input", Entrada(EntradaMinima));
 
         Assert.Equal(0, codigo);
         Assert.True(File.Exists(saida));
@@ -125,8 +129,8 @@ public sealed class ComandoCalcularTests : IDisposable
         var primeira = Caminho("a.json");
         var segunda = Caminho("b.json");
 
-        Rodar("calcular", "--input", entrada, "--output", primeira);
-        Rodar("calcular", "--input", entrada, "--output", segunda);
+        Rodar("calcular", "--input", entrada, "--output", primeira, "--politica", Politica, "--cambio", Cambio);
+        Rodar("calcular", "--input", entrada, "--output", segunda, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(File.ReadAllBytes(primeira), File.ReadAllBytes(segunda));
     }
@@ -137,7 +141,7 @@ public sealed class ComandoCalcularTests : IDisposable
         var saida = Caminho("saida.json");
         File.WriteAllText(saida, "antigo");
 
-        var (codigo, _, _) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida);
+        var (codigo, _, _) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(0, codigo);
         Assert.NotEqual("antigo", File.ReadAllText(saida));
@@ -149,7 +153,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Caminho("saida.json");
 
-        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaSemValor), "--output", saida);
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaSemValor), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(1, codigo);
         Assert.Contains("valor", erro);
@@ -163,7 +167,7 @@ public sealed class ComandoCalcularTests : IDisposable
         var saida = Caminho("saida.json");
         File.WriteAllText(saida, "conteudo antigo");
 
-        var (codigo, _, _) = Rodar("calcular", "--input", Entrada(EntradaSemValor), "--output", saida);
+        var (codigo, _, _) = Rodar("calcular", "--input", Entrada(EntradaSemValor), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(1, codigo);
         Assert.Equal("conteudo antigo", File.ReadAllText(saida));
@@ -174,7 +178,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Caminho("saida.json");
 
-        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada("{ isso não é json"), "--output", saida);
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada("{ isso não é json"), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(1, codigo);
         Assert.NotEqual(string.Empty, erro);
@@ -186,7 +190,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Caminho("saida.json");
 
-        var (codigo, _, erro) = Rodar("calcular", "--input", Caminho("nao-existe.json"), "--output", saida);
+        var (codigo, _, erro) = Rodar("calcular", "--input", Caminho("nao-existe.json"), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(1, codigo);
         Assert.Contains("nao-existe.json", erro);
@@ -200,7 +204,7 @@ public sealed class ComandoCalcularTests : IDisposable
         var destino = Caminho("pasta-destino");
         Directory.CreateDirectory(destino);
 
-        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", destino);
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", destino, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(1, codigo);
         Assert.NotEqual(string.Empty, erro);
@@ -213,7 +217,7 @@ public sealed class ComandoCalcularTests : IDisposable
     {
         var saida = Path.Combine(_pasta, "nao-existe", "saida.json");
 
-        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida);
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Politica, "--cambio", Cambio);
 
         Assert.Equal(1, codigo);
         Assert.NotEqual(string.Empty, erro);
@@ -226,17 +230,19 @@ public sealed class ComandoCalcularTests : IDisposable
         var entrada = Entrada(EntradaMinima);
         var saida = Caminho("saida.json");
 
+        string[] pc = ["--politica", Politica, "--cambio", Cambio];
         string[][] usosIncorretos =
         [
             [],
-            ["--input", entrada, "--output", saida],
-            ["outro", "--input", entrada, "--output", saida],
-            ["calcular", "--input", entrada],
-            ["calcular", "--output", saida],
-            ["calcular", "--input", entrada, "--output"],
-            ["calcular", "--input", "--output", saida],
-            ["calcular", "--input", entrada, "--output", saida, "--extra", "x"],
-            ["calcular", "--input", entrada, "--input", entrada, "--output", saida],
+            ["--input", entrada, "--output", saida, .. pc],
+            ["outro", "--input", entrada, "--output", saida, .. pc],
+            ["calcular", "--input", entrada, .. pc],
+            ["calcular", "--output", saida, .. pc],
+            ["calcular", "--input", entrada, "--output", .. pc],
+            ["calcular", "--input", "--output", saida, .. pc],
+            ["calcular", "--input", entrada, "--output", saida, .. pc, "--extra", "x"],
+            ["calcular", "--input", entrada, "--input", entrada, "--output", saida, .. pc],
+            ["calcular", "--input", entrada, "--output", saida, .. pc, "--politica", Politica],
         ];
 
         foreach (var args in usosIncorretos)
@@ -248,5 +254,85 @@ public sealed class ComandoCalcularTests : IDisposable
             Assert.False(File.Exists(saida), $"args [{string.Join(' ', args)}] criou o arquivo");
             Assert.Empty(ArquivosTemporarios());
         }
+    }
+
+    [Fact]
+    public void Cli_SemPolitica_Codigo2_PoliticaNaoInformada()
+    {
+        var saida = Caminho("saida.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--cambio", Cambio);
+
+        Assert.Equal(2, codigo);
+        Assert.Contains("POLITICA_NAO_INFORMADA", erro);
+        Assert.False(File.Exists(saida));
+        Assert.Empty(ArquivosTemporarios());
+    }
+
+    [Fact]
+    public void Cli_SemCambio_Codigo2_CambioNaoInformado()
+    {
+        var saida = Caminho("saida.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Politica);
+
+        Assert.Equal(2, codigo);
+        Assert.Contains("CAMBIO_NAO_INFORMADO", erro);
+        Assert.False(File.Exists(saida));
+        Assert.Empty(ArquivosTemporarios());
+    }
+
+    [Fact]
+    public void Cli_PoliticaInvalida_Codigo1_NaoGrava()
+    {
+        var saida = Caminho("saida.json");
+        var politicaRuim = Entrada("""{ "versao": "x", "vigencia": "2026-01-01" }""", "politica-ruim.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", politicaRuim, "--cambio", Cambio);
+
+        Assert.Equal(1, codigo);
+        Assert.NotEqual(string.Empty, erro);
+        Assert.DoesNotContain("Uso:", erro);
+        Assert.False(File.Exists(saida));
+        Assert.Empty(ArquivosTemporarios());
+    }
+
+    [Fact]
+    public void Cli_PoliticaInexistente_Codigo1_NaoGrava()
+    {
+        var saida = Caminho("saida.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Caminho("nao-existe.json"), "--cambio", Cambio);
+
+        Assert.Equal(1, codigo);
+        Assert.NotEqual(string.Empty, erro);
+        Assert.False(File.Exists(saida));
+    }
+
+    [Fact]
+    public void Cli_CambioInvalido_Codigo1_NaoGrava()
+    {
+        var saida = Caminho("saida.json");
+        var cambioRuim = Entrada("""{ "moeda_base": "BRL", "taxas": { "2026-07-03": { "USD": 0 } } }""", "cambio-ruim.json");
+
+        var (codigo, _, erro) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Politica, "--cambio", cambioRuim);
+
+        Assert.Equal(1, codigo);
+        Assert.NotEqual(string.Empty, erro);
+        Assert.DoesNotContain("Uso:", erro);
+        Assert.False(File.Exists(saida));
+        Assert.Empty(ArquivosTemporarios());
+    }
+
+    [Fact]
+    public void Cli_PoliticaInvalidaComSaidaPreExistente_MantemConteudoAntigo()
+    {
+        var saida = Caminho("saida.json");
+        File.WriteAllText(saida, "conteudo antigo");
+
+        var (codigo, _, _) = Rodar("calcular", "--input", Entrada(EntradaMinima), "--output", saida, "--politica", Entrada("{}", "p.json"), "--cambio", Cambio);
+
+        Assert.Equal(1, codigo);
+        Assert.Equal("conteudo antigo", File.ReadAllText(saida));
     }
 }
