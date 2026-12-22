@@ -9,12 +9,12 @@ public class RegraPeriodoTests
     private static readonly Periodo Julho = new("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31));
 
     private static ContextoAvaliacao Contexto() =>
-        new(Julho, Politica.V3, new Dictionary<string, string>(), new HashSet<string>());
+        new(Julho, PoliticasDeTeste.V3, new Dictionary<string, string>(), new HashSet<string>());
 
     private static DespesaNormalizada Despesa(
         string id, DateOnly data, string categoria, string descricao, decimal valor, bool nota = false) =>
         new(new Despesa(id, data, categoria, descricao, "Fornecedor", valor, nota),
-            categoria, valor, 0);
+            categoria, valor, valor, null, null, 0);
 
     private static Eliminacao? Avaliar(DespesaNormalizada despesa) =>
         new RegraPeriodo().Avaliar(despesa, Contexto());

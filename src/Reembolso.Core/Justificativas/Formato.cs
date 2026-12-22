@@ -19,6 +19,10 @@ public static class Formato
         return valor < 0 ? $"-R$ {texto}" : $"R$ {texto}";
     }
 
+    /// <summary>Percentual sem o símbolo: <c>50</c>, <c>12,5</c> (até duas casas, vírgula decimal).</summary>
+    public static string Percentual(decimal valor) =>
+        valor.ToString("0.##", NumeroPtBr);
+
     /// <summary><c>dd/mm/aaaa</c>.</summary>
     public static string Data(DateOnly data) =>
         data.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);

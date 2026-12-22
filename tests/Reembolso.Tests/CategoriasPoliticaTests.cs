@@ -4,34 +4,22 @@ namespace Reembolso.Tests;
 
 public class CategoriasPoliticaTests
 {
-    // RN-002 / RN-005
-
     [Theory]
-    [InlineData("alimentacao", CategoriaPolitica.Alimentacao)]
-    [InlineData("transporte_urbano", CategoriaPolitica.TransporteUrbano)]
-    [InlineData("hospedagem", CategoriaPolitica.Hospedagem)]
-    public void RN002_CategoriasDaPolitica_SaoReconhecidas(string padronizada, CategoriaPolitica esperada)
+    [InlineData("hospedagem", true)]
+    [InlineData("alimentacao", false)]
+    [InlineData("transporte_urbano", false)]
+    [InlineData("hospedagens", false)]
+    [InlineData("", false)]
+    public void RN002_SoHospedagemTemTratamentoEspecial(string padronizada, bool esperado)
     {
-        Assert.Equal(esperada, CategoriasPolitica.Reconhecer(padronizada));
+        Assert.Equal(esperado, CategoriasPolitica.EhHospedagem(padronizada));
     }
 
     [Theory]
-    [InlineData("coworking")]
-    [InlineData("transporteurbano")]
-    [InlineData("")]
-    public void RN002_ForaDaPolitica_NaoEReconhecida(string padronizada)
+    [InlineData("Hospedagem")]
+    [InlineData(" hospedagem ")]
+    public void RN002_TextoDeclarado_PadronizadoEReconhecidoComoHospedagem(string declarada)
     {
-        Assert.Null(CategoriasPolitica.Reconhecer(padronizada));
-    }
-
-    [Theory]
-    [InlineData("ALIMENTAÇÃO", CategoriaPolitica.Alimentacao)]
-    [InlineData(" transporte / urbano ", CategoriaPolitica.TransporteUrbano)]
-    [InlineData("Hospedagem", CategoriaPolitica.Hospedagem)]
-    public void RN002_TextoDeclarado_PadronizadoEReconhecido(string declarada, CategoriaPolitica esperada)
-    {
-        var padronizada = Normalizador.PadronizarTexto(declarada);
-
-        Assert.Equal(esperada, CategoriasPolitica.Reconhecer(padronizada));
+        Assert.True(CategoriasPolitica.EhHospedagem(Normalizador.PadronizarTexto(declarada)));
     }
 }

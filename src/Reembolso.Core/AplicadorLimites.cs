@@ -15,18 +15,19 @@ public sealed record DecisaoLimite(
 /// <summary>Aplica os limites da política aos itens que sobreviveram às regras eliminatórias.</summary>
 public sealed class AplicadorLimites
 {
-    private readonly Politica _politica;
+    private readonly PoliticaAplicada _politica;
 
-    public AplicadorLimites(Politica politica)
+    public AplicadorLimites(PoliticaAplicada politica)
     {
         ArgumentNullException.ThrowIfNull(politica);
         _politica = politica;
     }
 
     /// <summary>
-    /// RN-010: limite diário de alimentação e transporte urbano, por data e categoria, consumido na
-    /// ordem da entrada. <paramref name="sobreviventes"/> já passou pelas regras eliminatórias, e os
-    /// itens de outras categorias (a hospedagem tem regra própria) são ignorados aqui. Devolve uma
+    /// RN-010: limite diário das categorias de periodicidade <see cref="Periodicidade.Dia"/> da política aplicada,
+    /// por data e categoria, consumido na ordem da entrada. <paramref name="sobreviventes"/> já passou pelas
+    /// regras eliminatórias, e os itens de periodicidade <see cref="Periodicidade.Diaria"/> (a hospedagem tem
+    /// regra própria) são ignorados aqui. Devolve uma
     /// decisão por item considerado, na mesma ordem relativa.
     /// </summary>
     public IReadOnlyList<DecisaoLimite> AplicarDiarios(
@@ -36,22 +37,23 @@ public sealed class AplicadorLimites
         ArgumentNullException.ThrowIfNull(sobreviventes);
         ArgumentNullException.ThrowIfNull(diasDeViagem);
 
-        var consumidoPorDia = new Dictionary<(DateOnly Data, CategoriaPolitica Categoria), List<(string Id, decimal Pago)>>();
+        var consumidoPorDia = new Dictionary<(DateOnly Data, string Categoria), List<(string Id, decimal Pago)>>();
         var decisoes = new List<DecisaoLimite>();
 
         foreach (var item in sobreviventes)
         {
-            var categoria = CategoriasPolitica.Reconhecer(item.CategoriaPadronizada);
-            if (categoria is not (CategoriaPolitica.Alimentacao or CategoriaPolitica.TransporteUrbano))
+            var categoria = item.CategoriaPadronizada;
+            var limiteDaCategoria = _politica.LimiteDe(categoria);
+            if (limiteDaCategoria is not { Periodicidade: Periodicidade.Dia })
             {
                 continue;
             }
 
             var data = item.Despesa.Data;
             var emViagem = diasDeViagem.Contains(data);
-            var limite = _politica.LimiteDiario(categoria.Value, emViagem);
+            var limite = LimiteDoDia(limiteDaCategoria.Limite, emViagem);
 
-            var chave = (data, categoria.Value);
+            var chave = (data, categoria);
             if (!consumidoPorDia.TryGetValue(chave, out var consumos))
             {
                 consumos = [];
@@ -59,7 +61,7 @@ public sealed class AplicadorLimites
             }
 
             var restante = limite - consumos.Sum(c => c.Pago);
-            var valor = item.ValorArredondado;
+            var valor = item.ValorEmBrl;
             var consumidores = consumos.Where(c => c.Pago > 0).Select(c => c.Id).ToList();
 
             DecisaoLimite decisao;
@@ -67,21 +69,21 @@ public sealed class AplicadorLimites
             {
                 decisao = new DecisaoLimite(
                     item.Despesa.Id, Status.Recusado, Motivo.LimiteEsgotado, 0m, limite,
-                    ModelosJustificativa.LimiteEsgotado(categoria.Value, limite, emViagem, consumidores));
+                    ModelosJustificativa.LimiteEsgotado(categoria, limite, emViagem, _politica.AcrescimoViagemPercentual, consumidores));
             }
             else if (valor <= restante)
             {
                 decisao = new DecisaoLimite(
                     item.Despesa.Id, Status.Aprovado, Motivo.DentroDoLimite, valor, limite,
-                    ModelosJustificativa.DentroDoLimiteDiario(categoria.Value, limite, emViagem));
+                    ModelosJustificativa.DentroDoLimiteDiario(categoria, limite, emViagem, _politica.AcrescimoViagemPercentual));
             }
             else
             {
                 var excedente = valor - restante;
                 var justificativa = consumidores.Count == 0
-                    ? ModelosJustificativa.LimiteExcedidoDiario(categoria.Value, limite, emViagem, excedente)
+                    ? ModelosJustificativa.LimiteExcedidoDiario(categoria, limite, emViagem, _politica.AcrescimoViagemPercentual, excedente)
                     : ModelosJustificativa.LimiteExcedidoDiarioComConsumo(
-                        categoria.Value, limite, emViagem, restante, consumidores, excedente);
+                        categoria, limite, emViagem, _politica.AcrescimoViagemPercentual, restante, consumidores, excedente);
                 decisao = new DecisaoLimite(
                     item.Despesa.Id, Status.Parcial, Motivo.LimiteExcedido, restante, limite, justificativa);
             }
@@ -94,8 +96,8 @@ public sealed class AplicadorLimites
     }
 
     /// <summary>
-    /// RN-011: limite de hospedagem por despesa, igual a <see cref="Politica.LimitePorDiariaHospedagem"/>
-    /// vezes as diárias lidas da descrição (RN-008). Cada hospedagem tem limite próprio, sem dividir com
+    /// RN-011: limite de hospedagem por despesa, igual ao limite da categoria <c>hospedagem</c> da política aplicada
+    /// (<see cref="Periodicidade.Diaria"/>) vezes as diárias lidas da descrição (RN-008). Cada hospedagem tem limite próprio, sem dividir com
     /// outras, e a viagem não o amplia. Itens de outras categorias são ignorados aqui. Devolve uma
     /// decisão por hospedagem, na ordem recebida; o excedente é cortado e nunca há limite esgotado.
     /// </summary>
@@ -110,18 +112,19 @@ public sealed class AplicadorLimites
 
         foreach (var item in sobreviventes)
         {
-            if (CategoriasPolitica.Reconhecer(item.CategoriaPadronizada) != CategoriaPolitica.Hospedagem)
+            if (!CategoriasPolitica.EhHospedagem(item.CategoriaPadronizada)
+                || _politica.LimiteDe(CategoriasPolitica.Hospedagem) is not { } limiteDaDiaria)
             {
                 continue;
             }
 
-            var porDiaria = _politica.LimitePorDiariaHospedagem;
+            var porDiaria = limiteDaDiaria.Limite;
             // Quem chega aqui passou pela RegraDiariasValidas: a quantidade nunca é inválida.
             var diarias = CalendarioViagem.ExtrairDiarias(item.Despesa.Descricao, periodo)
                 ?? throw new InvalidOperationException(
                     $"A hospedagem '{item.Despesa.Id}' chegou ao limite com quantidade de diárias inválida.");
             var limite = porDiaria * diarias;
-            var valor = item.ValorArredondado;
+            var valor = item.ValorEmBrl;
 
             decisoes.Add(valor <= limite
                 ? new DecisaoLimite(
@@ -134,4 +137,8 @@ public sealed class AplicadorLimites
 
         return decisoes;
     }
+
+    /// <summary>Limite do dia; em viagem, ampliado pelo acréscimo da política (RN-010).</summary>
+    private decimal LimiteDoDia(decimal limite, bool emViagem) =>
+        emViagem ? limite * (1m + _politica.AcrescimoViagemPercentual / 100m) : limite;
 }

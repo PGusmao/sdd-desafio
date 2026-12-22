@@ -12,15 +12,16 @@ public class EscritorResultadoTests
     private static Resultado ExemploDaSpec() => new(
         new Colaborador("c-0417", "Marina Volpi", "CC-ENG-PLATAFORMA"),
         new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
+        PoliticasDeTeste.V3,
         new Resumo(110.50m, 60.00m, 50.50m),
         [
             new ResultadoItem(
-                "d-001", new DateOnly(2026, 7, 3), "alimentacao", 72.50m, 60.00m,
+                "d-001", new DateOnly(2026, 7, 3), "alimentacao", "BRL", 72.50m, null, null, 72.50m, 60.00m,
                 Status.Parcial, Motivo.LimiteExcedido,
                 "Limite diário de alimentação é R$ 60,00; excedente de R$ 12,50 cortado.",
                 false, 60.00m),
             new ResultadoItem(
-                "d-002", new DateOnly(2026, 7, 3), "alimentacao", 38.00m, 0.00m,
+                "d-002", new DateOnly(2026, 7, 3), "alimentacao", "BRL", 38.00m, null, null, 38.00m, 0.00m,
                 Status.Recusado, Motivo.LimiteEsgotado,
                 "Limite diário de alimentação é R$ 60,00 e já foi consumido por d-001.",
                 false, 60.00m),
@@ -109,10 +110,11 @@ public class EscritorResultadoTests
         var resultado = new Resultado(
             new Colaborador("c-1", "Fulano", "CC-1"),
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
+            PoliticasDeTeste.V3,
             new Resumo(0m, 0m, 0m),
             [
                 new ResultadoItem(
-                    "d-9", new DateOnly(2026, 7, 5), "alimentacao", 45.00m, 0m,
+                    "d-9", new DateOnly(2026, 7, 5), "alimentacao", "BRL", 45.00m, null, null, 45.00m, 0m,
                     Status.Recusado, Motivo.SemNotaFiscal, "x", true, null),
             ]);
 
@@ -132,13 +134,16 @@ public class EscritorResultadoTests
     [InlineData(Status.Recusado, Motivo.ForaDoPeriodo, "recusado", "FORA_DO_PERIODO")]
     [InlineData(Status.Ignorado, Motivo.ValorNaoPositivo, "ignorado", "VALOR_NAO_POSITIVO")]
     [InlineData(Status.Recusado, Motivo.DiariasInvalidas, "recusado", "DIARIAS_INVALIDAS")]
+    [InlineData(Status.Recusado, Motivo.MoedaSemTaxa, "recusado", "MOEDA_SEM_TAXA")]
+    [InlineData(Status.Recusado, Motivo.LancamentoForaDaPoliticaVigente, "recusado", "LANCAMENTO_FORA_DA_POLITICA_VIGENTE")]
     public void Saida_StatusEMotivo_ComoNaSpec(Status status, Motivo motivo, string statusEsperado, string motivoEsperado)
     {
         var resultado = new Resultado(
             new Colaborador("c-1", "Fulano", "CC-1"),
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
+            PoliticasDeTeste.V3,
             new Resumo(0m, 0m, 0m),
-            [new ResultadoItem("d-1", new DateOnly(2026, 7, 5), "transporte", 10m, 0m, status, motivo, "x", false, null)]);
+            [new ResultadoItem("d-1", new DateOnly(2026, 7, 5), "transporte", "BRL", 10m, null, null, 10m, 0m, status, motivo, "x", false, null)]);
 
         using var doc = JsonDocument.Parse(EscritorResultado.Serializar(resultado));
         var item = doc.RootElement.GetProperty("itens")[0];
@@ -194,6 +199,7 @@ public class EscritorResultadoTests
         var resultado = new Resultado(
             new Colaborador("c-1", "Fulano", "CC-1"),
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
+            PoliticasDeTeste.V3,
             new Resumo(v, 0m, v),
             []);
 

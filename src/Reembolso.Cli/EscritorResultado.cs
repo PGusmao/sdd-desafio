@@ -96,6 +96,18 @@ public static class EscritorResultado
         json.WriteRawValue(arredondado.ToString("0.0#", CultureInfo.InvariantCulture), skipInputValidation: false);
     }
 
+    private static void Dinheiro(Utf8JsonWriter json, string nome, decimal? valor)
+    {
+        if (valor is { } presente)
+        {
+            Dinheiro(json, nome, presente);
+        }
+        else
+        {
+            json.WriteNull(nome);
+        }
+    }
+
     private static string TextoStatus(Status status) => status switch
     {
         Status.Aprovado => "aprovado",
@@ -116,6 +128,8 @@ public static class EscritorResultado
         Motivo.ForaDoPeriodo => "FORA_DO_PERIODO",
         Motivo.ValorNaoPositivo => "VALOR_NAO_POSITIVO",
         Motivo.DiariasInvalidas => "DIARIAS_INVALIDAS",
+        Motivo.MoedaSemTaxa => "MOEDA_SEM_TAXA",
+        Motivo.LancamentoForaDaPoliticaVigente => "LANCAMENTO_FORA_DA_POLITICA_VIGENTE",
         _ => throw new ArgumentOutOfRangeException(nameof(motivo), motivo, null),
     };
 }

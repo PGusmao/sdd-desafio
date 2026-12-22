@@ -34,7 +34,7 @@ public static class ResolvedorDuplicatas
                 despesa.Despesa.Data,
                 despesa.CategoriaPadronizada,
                 Normalizador.PadronizarTexto(despesa.Despesa.Fornecedor),
-                despesa.ValorArredondado);
+                despesa.ValorOriginal);
 
             if (!grupos.TryGetValue(chave, out var grupo))
             {
@@ -67,7 +67,7 @@ public static class ResolvedorDuplicatas
     private static DespesaNormalizada EscolherMantida(List<DespesaNormalizada> grupo, Periodo periodo)
     {
         var candidatas = grupo;
-        if (CategoriasPolitica.Reconhecer(grupo[0].CategoriaPadronizada) == CategoriaPolitica.Hospedagem)
+        if (CategoriasPolitica.EhHospedagem(grupo[0].CategoriaPadronizada))
         {
             var comDiariasValidas = grupo
                 .Where(d => CalendarioViagem.ExtrairDiarias(d.Despesa.Descricao, periodo) is not null)

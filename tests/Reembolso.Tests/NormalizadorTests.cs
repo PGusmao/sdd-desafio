@@ -145,7 +145,7 @@ public class NormalizadorTests
         Assert.Equal(new[] { "d-014", "d-005", "d-011" }, normalizadas.Select(n => n.Despesa.Id));
         Assert.Equal(new[] { 0, 1, 2 }, normalizadas.Select(n => n.Posicao));
         Assert.Equal(new[] { "alimentacao", "coworking", "alimentacao" }, normalizadas.Select(n => n.CategoriaPadronizada));
-        Assert.Equal(new[] { 61m, 89m, 33.33m }, normalizadas.Select(n => n.ValorArredondado));
+        Assert.Equal(new[] { 61m, 89m, 33.33m }, normalizadas.Select(n => n.ValorEmBrl));
     }
 
     private static decimal Decimal(string texto) => decimal.Parse(texto, CultureInfo.InvariantCulture);

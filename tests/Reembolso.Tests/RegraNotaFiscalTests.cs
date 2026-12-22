@@ -68,7 +68,7 @@ public class RegraNotaFiscalTests
     {
         var normalizada = Normalizador.Normalizar(Despesa("d-020", "alimentacao", 100.004m, false), 0);
 
-        var eliminacao = new RegraNotaFiscal().Avaliar(normalizada, Contexto(Politica.V3));
+        var eliminacao = new RegraNotaFiscal().Avaliar(normalizada, Contexto(PoliticasDeTeste.V3));
 
         Assert.Equal(100.00m, normalizada.ValorArredondado);
         Assert.Null(eliminacao);
@@ -79,7 +79,7 @@ public class RegraNotaFiscalTests
     {
         // Duas despesas de R$ 60,00 no mesmo dia somam R$ 120,00, mas cada uma é avaliada sozinha.
         var regra = new RegraNotaFiscal();
-        var contexto = Contexto(Politica.V3);
+        var contexto = Contexto(PoliticasDeTeste.V3);
 
         var primeira = regra.Avaliar(Normalizar("d-021", "alimentacao", 60.00m, false, 0), contexto);
         var segunda = regra.Avaliar(Normalizar("d-022", "alimentacao", 60.00m, false, 1), contexto);
@@ -89,11 +89,11 @@ public class RegraNotaFiscalTests
     }
 
     [Theory]
-    [InlineData(1.5)]
-    [InlineData(3.0)]
-    public void RN007_EmViagem_NaoMudaOPiso(double fatorViagem)
+    [InlineData(50.0)]
+    [InlineData(200.0)]
+    public void RN007_EmViagem_NaoMudaOPiso(double acrescimoPercentual)
     {
-        var politica = Politica.V3 with { FatorViagem = (decimal)fatorViagem };
+        var politica = PoliticasDeTeste.V3 with { AcrescimoViagemPercentual = (decimal)acrescimoPercentual };
 
         var noPiso = Avaliar("d-003", "alimentacao", 100.00m, temNota: false, politica);
         var umCentavoAcima = Avaliar("d-004", "alimentacao", 100.01m, temNota: false, politica);
@@ -107,7 +107,7 @@ public class RegraNotaFiscalTests
     [Fact]
     public void RN007_PisoVemDaPolitica()
     {
-        var politica = Politica.V3 with { PisoNotaFiscal = 200m };
+        var politica = PoliticasDeTeste.V3 with { PisoNotaFiscal = 200m };
 
         var acimaDoPisoPadrao = Avaliar("d-004", "alimentacao", 100.01m, temNota: false, politica);
         var noNovoPiso = Avaliar("d-005", "alimentacao", 200.00m, temNota: false, politica);
@@ -127,7 +127,7 @@ public class RegraNotaFiscalTests
         // RN-006/RN-007: a mantida sem nota própria vale como tendo a nota de uma cópia; sem a
         // herança, R$ 400,00 sem nota seria recusada.
         var mantida = Normalizar("d-b", "hospedagem", 400m, temNota: false, 1);
-        var semHeranca = Contexto(Politica.V3);
+        var semHeranca = Contexto(PoliticasDeTeste.V3);
         var comHeranca = semHeranca with { NotasHerdadas = new HashSet<string> { "d-b" } };
 
         Assert.NotNull(new RegraNotaFiscal().Avaliar(mantida, semHeranca));
@@ -138,7 +138,7 @@ public class RegraNotaFiscalTests
     public void RN007_NotaHerdada_SoValeParaAMantidaDoGrupo()
     {
         var outra = Normalizar("d-c", "hospedagem", 400m, temNota: false, 2);
-        var contexto = Contexto(Politica.V3) with { NotasHerdadas = new HashSet<string> { "d-b" } };
+        var contexto = Contexto(PoliticasDeTeste.V3) with { NotasHerdadas = new HashSet<string> { "d-b" } };
 
         var eliminacao = new RegraNotaFiscal().Avaliar(outra, contexto);
 
@@ -147,10 +147,10 @@ public class RegraNotaFiscalTests
     }
 
     private static Eliminacao? Avaliar(
-        string id, string categoria, decimal valor, bool temNota, Politica? politica = null) =>
+        string id, string categoria, decimal valor, bool temNota, PoliticaAplicada? politica = null) =>
         new RegraNotaFiscal().Avaliar(
             Normalizar(id, categoria, valor, temNota, 0),
-            Contexto(politica ?? Politica.V3));
+            Contexto(politica ?? PoliticasDeTeste.V3));
 
     private static DespesaNormalizada Normalizar(
         string id, string categoria, decimal valor, bool temNota, int posicao) =>
@@ -159,7 +159,7 @@ public class RegraNotaFiscalTests
     private static Despesa Despesa(string id, string categoria, decimal valor, bool temNota) =>
         new(id, new DateOnly(2026, 7, 1), categoria, "descrição", "Fornecedor", valor, temNota);
 
-    private static ContextoAvaliacao Contexto(Politica politica) =>
+    private static ContextoAvaliacao Contexto(PoliticaAplicada politica) =>
         new(
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
             politica,

@@ -14,7 +14,7 @@ public class RegraDuplicataTests
             0);
 
     private static ContextoAvaliacao Contexto(params (string Copia, string Mantida)[] duplicatas) =>
-        new(Periodo, Politica.V3, duplicatas.ToDictionary(d => d.Copia, d => d.Mantida), new HashSet<string>());
+        new(Periodo, PoliticasDeTeste.V3, duplicatas.ToDictionary(d => d.Copia, d => d.Mantida), new HashSet<string>());
 
     [Fact]
     public void RN006_Copia_RecusadaCitandoAMantida()

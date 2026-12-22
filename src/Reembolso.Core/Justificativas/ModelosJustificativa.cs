@@ -8,8 +8,8 @@ public static class ModelosJustificativa
 {
     // DENTRO_DO_LIMITE
 
-    public static string DentroDoLimiteDiario(CategoriaPolitica categoria, decimal limite, bool emViagem) =>
-        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem)}; valor dentro do limite.";
+    public static string DentroDoLimiteDiario(string categoria, decimal limite, bool emViagem, decimal percentual) =>
+        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem, percentual)}; valor dentro do limite.";
 
     public static string DentroDoLimiteHospedagem(decimal limite, int diarias, decimal limitePorDiaria) =>
         $"Limite de hospedagem é {Formato.Dinheiro(limite)} ({Formato.Diarias(diarias)} × {Formato.Dinheiro(limitePorDiaria)}); valor dentro do limite.";
@@ -17,18 +17,19 @@ public static class ModelosJustificativa
     // LIMITE_EXCEDIDO
 
     public static string LimiteExcedidoDiario(
-        CategoriaPolitica categoria, decimal limite, bool emViagem, decimal excedente) =>
-        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem)}; excedente de {Formato.Dinheiro(excedente)} cortado.";
+        string categoria, decimal limite, bool emViagem, decimal percentual, decimal excedente) =>
+        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem, percentual)}; excedente de {Formato.Dinheiro(excedente)} cortado.";
 
     /// <summary>Variação usada quando itens anteriores do dia já consumiram parte do limite.</summary>
     public static string LimiteExcedidoDiarioComConsumo(
-        CategoriaPolitica categoria,
+        string categoria,
         decimal limite,
         bool emViagem,
+        decimal percentual,
         decimal restante,
         IReadOnlyList<string> idsAnteriores,
         decimal excedente) =>
-        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem)}; restavam {Formato.Dinheiro(restante)} após {Formato.Ids(idsAnteriores)}; excedente de {Formato.Dinheiro(excedente)} cortado.";
+        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem, percentual)}; restavam {Formato.Dinheiro(restante)} após {Formato.Ids(idsAnteriores)}; excedente de {Formato.Dinheiro(excedente)} cortado.";
 
     public static string LimiteExcedidoHospedagem(
         decimal limite, int diarias, decimal limitePorDiaria, decimal excedente) =>
@@ -37,8 +38,8 @@ public static class ModelosJustificativa
     // LIMITE_ESGOTADO
 
     public static string LimiteEsgotado(
-        CategoriaPolitica categoria, decimal limite, bool emViagem, IReadOnlyList<string> ids) =>
-        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem)} e já foi consumido por {Formato.Ids(ids)}.";
+        string categoria, decimal limite, bool emViagem, decimal percentual, IReadOnlyList<string> ids) =>
+        $"Limite diário de {Rotulo(categoria)} é {LimiteTxt(limite, emViagem, percentual)} e já foi consumido por {Formato.Ids(ids)}.";
 
     // Recusas e ignorados
 
@@ -54,22 +55,35 @@ public static class ModelosJustificativa
     public static string CategoriaNaoReembolsavel(string categoriaPadronizada) =>
         $"Categoria '{categoriaPadronizada}' não é coberta pela política de reembolso.";
 
+    public static string CategoriaComLimiteZero(string categoriaPadronizada) =>
+        $"Categoria '{categoriaPadronizada}' tem limite zero na política aplicada; não é reembolsável.";
+
+    public static string MoedaSemTaxa(string moeda, DateOnly data) =>
+        $"Sem taxa de câmbio para {moeda.ToUpperInvariant()} em {Formato.Data(data)} ou em data anterior; despesa recusada.";
+
+    public static string LancamentoForaDaPoliticaVigente(DateOnly data, DateOnly vigencia) =>
+        $"Data {Formato.Data(data)} anterior à vigência da política ({Formato.Data(vigencia)}); despesa recusada.";
+
     public static string ForaDoPeriodo(DateOnly data, DateOnly inicio, DateOnly fim) =>
         $"Data {Formato.Data(data)} fora do período de {Formato.Data(inicio)} a {Formato.Data(fim)}.";
 
     public static string ValorNaoPositivo(decimal valor) =>
         $"Valor de {Formato.Dinheiro(valor)} não é positivo; despesa ignorada.";
 
-    private static string Rotulo(CategoriaPolitica categoria) => categoria switch
+    /// <summary>
+    /// <c>{rotulo}</c> (spec 4.3): nomes com acento para as categorias conhecidas; outra categoria,
+    /// o nome com <c>_</c> trocado por espaço.
+    /// </summary>
+    private static string Rotulo(string categoriaPadronizada) => categoriaPadronizada switch
     {
-        CategoriaPolitica.Alimentacao => "alimentação",
-        CategoriaPolitica.TransporteUrbano => "transporte urbano",
-        _ => throw new ArgumentOutOfRangeException(
-            nameof(categoria), categoria, "A categoria não tem limite diário."),
+        "alimentacao" => "alimentação",
+        "transporte_urbano" => "transporte urbano",
+        "representacao" => "representação",
+        _ => categoriaPadronizada.Replace('_', ' '),
     };
 
-    private static string LimiteTxt(decimal limite, bool emViagem) =>
+    private static string LimiteTxt(decimal limite, bool emViagem, decimal percentual) =>
         emViagem
-            ? $"{Formato.Dinheiro(limite)} (ampliado em 50% por viagem)"
+            ? $"{Formato.Dinheiro(limite)} (ampliado em {Formato.Percentual(percentual)}% por viagem)"
             : Formato.Dinheiro(limite);
 }

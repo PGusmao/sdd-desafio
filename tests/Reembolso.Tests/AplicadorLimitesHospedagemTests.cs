@@ -14,11 +14,14 @@ public class AplicadorLimitesHospedagemTests
             new Despesa(id, data ?? CheckIn, "hospedagem", descricao, "Hotel", valor, true),
             "hospedagem",
             valor,
+            valor,
+            null,
+            null,
             posicao);
 
     private static IReadOnlyList<DecisaoLimite> Aplicar(
         IReadOnlyList<DespesaNormalizada> itens, Periodo? periodo = null) =>
-        new AplicadorLimites(Politica.V3).AplicarHospedagem(itens, periodo ?? Julho);
+        new AplicadorLimites(PoliticasDeTeste.V3).AplicarHospedagem(itens, periodo ?? Julho);
 
     [Fact]
     public void RN011_LimitePorDiaria()
@@ -105,7 +108,7 @@ public class AplicadorLimitesHospedagemTests
     [Fact]
     public void RN011_ViagemNaoAmplia_AplicarDiariosIgnoraAHospedagem()
     {
-        var aplicador = new AplicadorLimites(Politica.V3);
+        var aplicador = new AplicadorLimites(PoliticasDeTeste.V3);
         var hospedagem = Hospedagem("d-5", 600.00m, "Hotel Rio - 2 diarias");
         var diasDeViagem = new HashSet<DateOnly> { CheckIn, CheckIn.AddDays(1), CheckIn.AddDays(2) };
 
@@ -184,7 +187,7 @@ public class AplicadorLimitesHospedagemTests
     {
         var comida = new DespesaNormalizada(
             new Despesa("d-a", CheckIn, "alimentacao", "almoço", "Restaurante", 40.00m, true),
-            "alimentacao", 40.00m, 0);
+            "alimentacao", 40.00m, 40.00m, null, null, 0);
 
         var decisoes = Aplicar([
             comida,

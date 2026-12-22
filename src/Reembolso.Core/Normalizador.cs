@@ -29,10 +29,17 @@ public static partial class Normalizador
     {
         ArgumentNullException.ThrowIfNull(despesa);
 
+        // Em BRL o valor original já é o valor em reais; em outra moeda, o ConversorMoeda (RN-014) o preenche.
+        var valorOriginal = ArredondarValor(despesa.Valor);
+        var emBrl = string.Equals(despesa.Moeda, "BRL", StringComparison.OrdinalIgnoreCase);
+
         return new DespesaNormalizada(
             despesa,
             PadronizarTexto(despesa.Categoria),
-            ArredondarValor(despesa.Valor),
+            valorOriginal,
+            emBrl ? valorOriginal : null,
+            null,
+            null,
             posicao);
     }
 

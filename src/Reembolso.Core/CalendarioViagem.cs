@@ -64,8 +64,8 @@ public static partial class CalendarioViagem
         foreach (var item in despesas)
         {
             var data = item.Despesa.Data;
-            if (CategoriasPolitica.Reconhecer(item.CategoriaPadronizada) != CategoriaPolitica.Hospedagem
-                || item.ValorArredondado <= 0
+            if (!CategoriasPolitica.EhHospedagem(item.CategoriaPadronizada)
+                || item.ValorArredondado is not > 0
                 || data < periodo.Inicio
                 || data > periodo.Fim
                 || duplicatasMantidas.ContainsKey(item.Despesa.Id))

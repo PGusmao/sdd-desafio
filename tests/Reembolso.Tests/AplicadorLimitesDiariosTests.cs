@@ -14,11 +14,14 @@ public class AplicadorLimitesDiariosTests
             new Despesa(id, data ?? Dia, categoria, "descrição", "fornecedor", valor, true),
             categoria,
             valor,
+            valor,
+            null,
+            null,
             posicao);
 
     private static IReadOnlyList<DecisaoLimite> Aplicar(
         IReadOnlyList<DespesaNormalizada> itens, IReadOnlySet<DateOnly>? viagem = null) =>
-        new AplicadorLimites(Politica.V3).AplicarDiarios(itens, viagem ?? SemViagem);
+        new AplicadorLimites(PoliticasDeTeste.V3).AplicarDiarios(itens, viagem ?? SemViagem);
 
     [Fact]
     public void RN010_ValorNoLimite_Aprovado()

@@ -12,7 +12,7 @@ public sealed class RegraValorPositivo : IRegraEliminatoria
     {
         ArgumentNullException.ThrowIfNull(despesa);
 
-        var valor = despesa.ValorArredondado;
+        var valor = despesa.ValorEmBrl;
         return valor <= 0m
             ? new Eliminacao(Status.Ignorado, Motivo.ValorNaoPositivo, ModelosJustificativa.ValorNaoPositivo(valor))
             : null;

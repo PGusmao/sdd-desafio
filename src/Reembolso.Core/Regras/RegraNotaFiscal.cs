@@ -16,7 +16,7 @@ public sealed class RegraNotaFiscal : IRegraEliminatoria
 
         if (despesa.Despesa.TemNotaFiscal
             || contexto.NotasHerdadas.Contains(despesa.Despesa.Id)
-            || despesa.ValorArredondado <= piso)
+            || despesa.ValorEmBrl <= piso)
         {
             return null;
         }
@@ -24,6 +24,6 @@ public sealed class RegraNotaFiscal : IRegraEliminatoria
         return new Eliminacao(
             Status.Recusado,
             Motivo.SemNotaFiscal,
-            ModelosJustificativa.SemNotaFiscal(despesa.ValorArredondado, piso));
+            ModelosJustificativa.SemNotaFiscal(despesa.ValorEmBrl, piso));
     }
 }

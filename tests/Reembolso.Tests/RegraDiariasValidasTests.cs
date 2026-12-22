@@ -10,7 +10,7 @@ public class RegraDiariasValidasTests
 
     private static readonly ContextoAvaliacao Contexto = new(
         new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
-        Politica.V3,
+        PoliticasDeTeste.V3,
         new Dictionary<string, string>(),
         new HashSet<string>());
 

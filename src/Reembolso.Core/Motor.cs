@@ -10,7 +10,7 @@ namespace Reembolso.Core;
 /// </summary>
 public sealed class Motor
 {
-    private readonly Politica _politica;
+    private readonly PoliticaAplicada _politica;
     private readonly AplicadorLimites _limites;
 
     // A ordem desta lista é a da spec, seção 8 (DT-003). A primeira regra que elimina define o motivo.
@@ -24,7 +24,8 @@ public sealed class Motor
         new RegraDiariasValidas(),
     ];
 
-    public Motor(Politica politica)
+    // Provisório até a T-028: recebe a política já resolvida (RN-013); depois recebe a Politica e a TabelaCambio.
+    public Motor(PoliticaAplicada politica)
     {
         ArgumentNullException.ThrowIfNull(politica);
 
@@ -68,7 +69,7 @@ public sealed class Motor
             .Select(despesa => MontarItem(despesa, eliminadas, decisoesDeLimite, diasDeViagem))
             .ToList();
 
-        return new Resultado(solicitacao.Colaborador, periodo, Somar(itens), itens);
+        return new Resultado(solicitacao.Colaborador, periodo, _politica, Somar(itens), itens);
     }
 
     private static ResultadoItem MontarItem(
@@ -85,6 +86,10 @@ public sealed class Motor
                 despesa.Despesa.Id,
                 despesa.Despesa.Data,
                 despesa.CategoriaPadronizada,
+                despesa.Despesa.Moeda.ToUpperInvariant(),
+                despesa.ValorOriginal,
+                despesa.Taxa,
+                despesa.DataTaxa,
                 despesa.ValorArredondado,
                 0m,
                 eliminacao.Status,
@@ -100,6 +105,10 @@ public sealed class Motor
             despesa.Despesa.Id,
             despesa.Despesa.Data,
             despesa.CategoriaPadronizada,
+            despesa.Despesa.Moeda.ToUpperInvariant(),
+            despesa.ValorOriginal,
+            despesa.Taxa,
+            despesa.DataTaxa,
             despesa.ValorArredondado,
             limite.ValorReembolsavel,
             limite.Status,
@@ -114,7 +123,7 @@ public sealed class Motor
     {
         var solicitado = itens
             .Where(item => item.Status != Status.Ignorado)
-            .Sum(item => item.ValorSolicitado);
+            .Sum(item => item.ValorSolicitado ?? 0m);
         var reembolsavel = itens.Sum(item => item.ValorReembolsavel);
 
         return new Resumo(solicitado, reembolsavel, solicitado - reembolsavel);

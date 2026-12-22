@@ -6,6 +6,17 @@ namespace Reembolso.Tests;
 public class FormatoTests
 {
     [Theory]
+    [InlineData("50", "50")]
+    [InlineData("50.0", "50")]
+    [InlineData("25", "25")]
+    [InlineData("12.5", "12,5")]
+    [InlineData("0", "0")]
+    public void Formato_Percentual_SemSimboloEComVirgula(string valor, string esperado)
+    {
+        Assert.Equal(esperado, Formato.Percentual(decimal.Parse(valor, CultureInfo.InvariantCulture)));
+    }
+
+    [Theory]
     [InlineData("1250.00", "R$ 1.250,00")]
     [InlineData("60", "R$ 60,00")]
     [InlineData("12.5", "R$ 12,50")]

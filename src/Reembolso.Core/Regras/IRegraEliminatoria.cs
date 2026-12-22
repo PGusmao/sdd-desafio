@@ -13,7 +13,7 @@ public sealed record Eliminacao(Status Status, Motivo Motivo, string Justificati
 /// </summary>
 public sealed record ContextoAvaliacao(
     Periodo Periodo,
-    Politica Politica,
+    PoliticaAplicada Politica,
     IReadOnlyDictionary<string, string> DuplicatasMantidas,
     IReadOnlySet<string> NotasHerdadas);
 

@@ -15,7 +15,7 @@ public sealed class RegraDiariasValidas : IRegraEliminatoria
         ArgumentNullException.ThrowIfNull(despesa);
         ArgumentNullException.ThrowIfNull(contexto);
 
-        if (CategoriasPolitica.Reconhecer(despesa.CategoriaPadronizada) != CategoriaPolitica.Hospedagem)
+        if (!CategoriasPolitica.EhHospedagem(despesa.CategoriaPadronizada))
         {
             return null;
         }
