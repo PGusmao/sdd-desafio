@@ -420,7 +420,7 @@ anteriores usam.
     `dotnet test` verde.
   - **Commit:** 937a6d3
 
-- [ ] **T-034** — Percentual e taxa com no máximo duas casas decimais
+- [x] **T-034** — Percentual e taxa com no máximo duas casas decimais
   - **Atende:** RN-001, RN-012, RN-014, spec 4.1.1, 4.1.2, 4.2, 4.3 e seção 4 (ordem de leitura); AMB-035, AMB-037;
     D-011; plano DT-013, DT-014
   - **Depende de:** T-033 · **sequencial**
@@ -436,7 +436,7 @@ anteriores usam.
     `Cli_PoliticaESolicitacaoInvalidas_InformaSoOErroDaPolitica`; `Cli_PoliticaECambioInvalidos_InformaSoOErroDaPolitica`;
     `Exemplo_ItensETotais_ConformeSecao9` e as tabelas 9.2 a 9.4 continuam verdes (os fixtures já têm duas casas);
     `dotnet test` verde.
-  - **Commit:** —
+  - **Commit:** a84a192
 
 - [ ] **T-035** — Remove a "política v3": `politica-padrao.json` e nomes sem v3
   - **Atende:** spec seção 4, 4.1.1, 4.2 (exemplo), 9 e 9.1; AMB-031 (nota); D-012; plano DT-016
