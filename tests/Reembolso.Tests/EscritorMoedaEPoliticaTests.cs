@@ -25,7 +25,7 @@ public class EscritorMoedaEPoliticaTests
         var item = new ResultadoItem(
             "d-1", new DateOnly(2026, 7, 14), "alimentacao", "EUR", 22.00m, 5.93m, new DateOnly(2026, 7, 14),
             130.46m, 60.00m, Status.Parcial, Motivo.LimiteExcedido, "x", false, 60.00m);
-        var e = Item(PoliticasDeTeste.V3, item, out var doc);
+        var e = Item(PoliticasDeTeste.SoPadrao, item, out var doc);
         using (doc)
         {
             Assert.Equal("EUR", e.GetProperty("moeda").GetString());
@@ -45,7 +45,7 @@ public class EscritorMoedaEPoliticaTests
             "d-1", new DateOnly(2026, 7, 14), "alimentacao", "EUR", 10.00m, decimal.Parse(taxa, System.Globalization.CultureInfo.InvariantCulture),
             new DateOnly(2026, 7, 14), 59.00m, 60.00m, Status.Aprovado, Motivo.DentroDoLimite, "x", false, 60.00m);
 
-        var e = Item(PoliticasDeTeste.V3, item, out var doc);
+        var e = Item(PoliticasDeTeste.SoPadrao, item, out var doc);
         using (doc)
         {
             Assert.Equal(esperado, e.GetProperty("taxa_cambio").GetRawText());
@@ -59,7 +59,7 @@ public class EscritorMoedaEPoliticaTests
             "d-1", new DateOnly(2026, 7, 3), "alimentacao", "BRL", 72.50m, null, null,
             72.50m, 60.00m, Status.Parcial, Motivo.LimiteExcedido, "x", false, 60.00m);
 
-        var e = Item(PoliticasDeTeste.V3, item, out var doc);
+        var e = Item(PoliticasDeTeste.SoPadrao, item, out var doc);
         using (doc)
         {
             Assert.Equal(JsonValueKind.Null, e.GetProperty("taxa_cambio").ValueKind);
@@ -76,7 +76,7 @@ public class EscritorMoedaEPoliticaTests
             null, 0.00m, Status.Recusado, Motivo.MoedaSemTaxa,
             "Sem taxa de câmbio para GBP em 14/07/2026 ou em data anterior; despesa recusada.", false, null);
 
-        var e = Item(PoliticasDeTeste.V3, item, out var doc);
+        var e = Item(PoliticasDeTeste.SoPadrao, item, out var doc);
         using (doc)
         {
             Assert.Equal("GBP", e.GetProperty("moeda").GetString());
@@ -141,7 +141,7 @@ public class EscritorMoedaEPoliticaTests
         var item = new ResultadoItem(
             "d-1", new DateOnly(2026, 7, 3), "alimentacao", "BRL", 10m, null, null, 10m, 0m, status, motivo, "x", false, null);
 
-        var e = Item(PoliticasDeTeste.V3, item, out var doc);
+        var e = Item(PoliticasDeTeste.SoPadrao, item, out var doc);
         using (doc)
         {
             Assert.Equal("recusado", e.GetProperty("status").GetString());

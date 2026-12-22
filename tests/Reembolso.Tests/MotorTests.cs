@@ -20,7 +20,7 @@ public class MotorTests
         new(id, DateOnly.Parse(data, System.Globalization.CultureInfo.InvariantCulture), categoria, descricao, fornecedor, valor, nota);
 
     private static Resultado Calcular(params Despesa[] despesas) =>
-        new Motor(PoliticasDeTeste.V3Arquivo, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho, despesas));
+        new Motor(PoliticasDeTeste.SoPadraoArquivo, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho, despesas));
 
     // Spec seção 8: a primeira regra que recusa ou ignora define o motivo
 

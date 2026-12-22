@@ -29,7 +29,7 @@ public class MotorOrdemETotaisTests
     // Política com vigência em 01/07 (RN-015), período de 01/06 a 31/07.
     private static readonly Periodo JunhoEJulho = new("2026-07", D("2026-06-01"), D("2026-07-31"));
 
-    private static readonly Politica VigenteEmJulho = PoliticasDeTeste.V3Arquivo with { Vigencia = D("2026-07-01") };
+    private static readonly Politica VigenteEmJulho = PoliticasDeTeste.SoPadraoArquivo with { Vigencia = D("2026-07-01") };
 
     [Fact]
     public void Motor_Ordem_MoedaSemTaxaAntesDeTudo()
@@ -58,7 +58,7 @@ public class MotorOrdemETotaisTests
     public void Motor_Ordem_VigenciaDepoisDoPeriodo()
     {
         var resultado = Calcular(
-            new Periodo("2026-07", D("2026-07-01"), D("2026-07-31")), PoliticasDeTeste.V3Arquivo with { Vigencia = D("2026-07-10") }, Marina,
+            new Periodo("2026-07", D("2026-07-01"), D("2026-07-31")), PoliticasDeTeste.SoPadraoArquivo with { Vigencia = D("2026-07-10") }, Marina,
             // anterior à vigência e fora do período: o período vem antes (RN-004 antes de RN-015)
             Despesa("a", "2026-06-20", "alimentacao", 30m),
             // dentro do período, anterior à vigência: a vigência vem antes de categoria fora da política (RN-015 antes de RN-005)
@@ -95,7 +95,7 @@ public class MotorOrdemETotaisTests
     {
         var periodo = new Periodo("2026-07", D("2026-07-01"), D("2026-07-31"));
         var resultado = Calcular(
-            periodo, PoliticasDeTeste.V3Arquivo, Marina,
+            periodo, PoliticasDeTeste.SoPadraoArquivo, Marina,
             Despesa("e-1", "2026-07-14", "alimentacao", 22m, "EUR"),   // 22,00 × 5,93 = 130,46 (RN-014); limite 60
             Despesa("e-2", "2026-07-15", "alimentacao", 50m),
             Despesa("e-3", "2026-07-16", "alimentacao", 55m, "GBP")); // sem taxa
@@ -118,7 +118,7 @@ public class MotorOrdemETotaisTests
     public void Motor_PoliticaAplicada_VaiNoResultado()
     {
         var comercial = new Dictionary<string, LimiteCategoria> { ["alimentacao"] = new(90m, Periodicidade.Dia) };
-        var politica = PoliticasDeTeste.V3Arquivo with
+        var politica = PoliticasDeTeste.SoPadraoArquivo with
         {
             CentrosCusto = new Dictionary<string, IReadOnlyDictionary<string, LimiteCategoria>> { ["cc_comercial"] = comercial },
         };
@@ -128,7 +128,7 @@ public class MotorOrdemETotaisTests
         var resultado = Calcular(periodo, politica, rafael, Despesa("x", "2026-07-05", "alimentacao", 80m));
 
         var aplicada = resultado.PoliticaAplicada;
-        Assert.Equal("v3", aplicada.Versao);
+        Assert.Equal("v4", aplicada.Versao);
         Assert.Equal("CC-COMERCIAL", aplicada.CentroCusto);
         Assert.Equal(OrigemPolitica.CentroCusto, aplicada.Origem);
         Assert.Equal(new LimiteDaCategoria("alimentacao", 90m, Periodicidade.Dia, OrigemPolitica.CentroCusto), aplicada.LimiteDe("alimentacao"));

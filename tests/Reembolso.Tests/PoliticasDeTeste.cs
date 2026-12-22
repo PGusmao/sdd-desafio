@@ -14,8 +14,8 @@ public static class PoliticasDeTeste
     public static TabelaCambio SemCambio { get; } = new(new Dictionary<DateOnly, IReadOnlyDictionary<string, decimal>>());
 
     /// <summary>A política do enunciado como lida do arquivo (só <c>padrao</c>, sem centros de custo).</summary>
-    public static Politica V3Arquivo { get; } = new(
-        Versao: "v3",
+    public static Politica SoPadraoArquivo { get; } = new(
+        Versao: "v4",
         Vigencia: Vigencia,
         PisoNotaFiscal: 100m,
         AcrescimoViagemPercentual: 50m,
@@ -28,8 +28,8 @@ public static class PoliticasDeTeste
         CentrosCusto: new Dictionary<string, IReadOnlyDictionary<string, LimiteCategoria>>());
 
     /// <summary>A mesma política já aplicada ao centro de custo <c>CC-ENG-PLATAFORMA</c> (que cai no <c>padrao</c>).</summary>
-    public static PoliticaAplicada V3 { get; } = new(
-        Versao: "v3",
+    public static PoliticaAplicada SoPadrao { get; } = new(
+        Versao: "v4",
         Vigencia: Vigencia,
         CentroCusto: "CC-ENG-PLATAFORMA",
         Origem: OrigemPolitica.Padrao,

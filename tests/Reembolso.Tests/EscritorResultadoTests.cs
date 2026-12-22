@@ -12,7 +12,7 @@ public class EscritorResultadoTests
     private static Resultado ExemploDaSpec() => new(
         new Colaborador("c-0417", "Marina Volpi", "CC-ENG-PLATAFORMA"),
         new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
-        PoliticasDeTeste.V3,
+        PoliticasDeTeste.SoPadrao,
         new Resumo(110.50m, 60.00m, 50.50m),
         [
             new ResultadoItem(
@@ -40,7 +40,7 @@ public class EscritorResultadoTests
             "fim": "2026-07-31"
           },
           "politica": {
-            "versao": "v3",
+            "versao": "v4",
             "vigencia": "2026-01-01",
             "centro_custo": "CC-ENG-PLATAFORMA",
             "origem": "padrao",
@@ -132,7 +132,7 @@ public class EscritorResultadoTests
         var resultado = new Resultado(
             new Colaborador("c-1", "Fulano", "CC-1"),
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
-            PoliticasDeTeste.V3,
+            PoliticasDeTeste.SoPadrao,
             new Resumo(0m, 0m, 0m),
             [
                 new ResultadoItem(
@@ -163,7 +163,7 @@ public class EscritorResultadoTests
         var resultado = new Resultado(
             new Colaborador("c-1", "Fulano", "CC-1"),
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
-            PoliticasDeTeste.V3,
+            PoliticasDeTeste.SoPadrao,
             new Resumo(0m, 0m, 0m),
             [new ResultadoItem("d-1", new DateOnly(2026, 7, 5), "transporte", "BRL", 10m, null, null, 10m, 0m, status, motivo, "x", false, null)]);
 
@@ -221,7 +221,7 @@ public class EscritorResultadoTests
         var resultado = new Resultado(
             new Colaborador("c-1", "Fulano", "CC-1"),
             new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
-            PoliticasDeTeste.V3,
+            PoliticasDeTeste.SoPadrao,
             new Resumo(v, 0m, v),
             []);
 

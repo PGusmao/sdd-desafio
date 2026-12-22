@@ -20,7 +20,7 @@ Avisos de compilação são tratados como erro (`TreatWarningsAsErrors`).
 ## Como rodar
 
 ```bash
-dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-v3.json --cambio Envelope-02/cambio.json --output resultado.json
+dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-padrao.json --cambio Envelope-02/cambio.json --output resultado.json
 ```
 
 As quatro opções são obrigatórias. A política e o câmbio são lidos de arquivo; o sistema não tem política
@@ -51,11 +51,11 @@ seção 5 da mesma spec; este README não as repete.
 
 ### Arquivo de política (`--politica`)
 
-Exemplo real, `exemplos/politica-v3.json` (a política do enunciado):
+Exemplo real, `exemplos/politica-padrao.json` (só o `padrao` do enunciado: 60, 80 e 250, nota acima de 100, 50% em viagem):
 
 ```json
 {
-  "versao": "v3",
+  "versao": "v4",
   "vigencia": "2026-01-01",
   "moeda_base": "BRL",
   "padrao": {
@@ -151,7 +151,7 @@ dotnet format --verify-no-changes
 src/Reembolso.Core/        regra de negócio pura (sem JSON, arquivo, console nem cultura)
 src/Reembolso.Cli/         argumentos, leitura/validação do JSON e gravação do resultado
 tests/Reembolso.Tests/     testes xUnit
-exemplos/                  entrada e política de referência (despesas-exemplo.json, politica-v3.json)
+exemplos/                  entrada e política de referência (despesas-exemplo.json, politica-padrao.json)
 Envelope-02/               fixtures do envelope: despesas, política v4 e câmbio
 specs/001-motor-reembolso/ spec.md, plan.md, tasks.md e DECISIONS.md
 docs/                      relatório e registros das sessões de trabalho

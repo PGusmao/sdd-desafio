@@ -21,7 +21,7 @@ public class AplicadorLimitesDiariosTests
 
     private static IReadOnlyList<DecisaoLimite> Aplicar(
         IReadOnlyList<DespesaNormalizada> itens, IReadOnlySet<DateOnly>? viagem = null) =>
-        new AplicadorLimites(PoliticasDeTeste.V3).AplicarDiarios(itens, viagem ?? SemViagem);
+        new AplicadorLimites(PoliticasDeTeste.SoPadrao).AplicarDiarios(itens, viagem ?? SemViagem);
 
     [Fact]
     public void RN010_ValorNoLimite_Aprovado()

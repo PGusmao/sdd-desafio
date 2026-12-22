@@ -54,7 +54,7 @@ public sealed class ComandoCalcularTests : IDisposable
         return (codigo, saida.ToString(), erro.ToString());
     }
 
-    private static string Politica => Path.Combine(RaizDoRepositorio(), "exemplos", "politica-v3.json");
+    private static string Politica => Path.Combine(RaizDoRepositorio(), "exemplos", "politica-padrao.json");
 
     private static string Cambio => Path.Combine(RaizDoRepositorio(), "Envelope-02", "cambio.json");
 

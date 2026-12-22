@@ -5,32 +5,32 @@ namespace Reembolso.Tests;
 public class PoliticaTests
 {
     [Fact]
-    public void Politica_V3_TemOsNumerosDoEnunciado()
+    public void Politica_SoPadrao_TemOsNumerosDoEnunciado()
     {
-        var v3 = PoliticasDeTeste.V3;
+        var padrao = PoliticasDeTeste.SoPadrao;
 
-        Assert.Equal(100m, v3.PisoNotaFiscal);
-        Assert.Equal(50m, v3.AcrescimoViagemPercentual);
-        Assert.Equal(60m, v3.LimiteDe("alimentacao")!.Limite);
-        Assert.Equal(80m, v3.LimiteDe("transporte_urbano")!.Limite);
-        Assert.Equal(250m, v3.LimiteDe("hospedagem")!.Limite);
+        Assert.Equal(100m, padrao.PisoNotaFiscal);
+        Assert.Equal(50m, padrao.AcrescimoViagemPercentual);
+        Assert.Equal(60m, padrao.LimiteDe("alimentacao")!.Limite);
+        Assert.Equal(80m, padrao.LimiteDe("transporte_urbano")!.Limite);
+        Assert.Equal(250m, padrao.LimiteDe("hospedagem")!.Limite);
     }
 
     [Fact]
-    public void Politica_V3_HospedagemEPorDiaria_OutrasSaoPorDia()
+    public void Politica_SoPadrao_HospedagemEPorDiaria_OutrasSaoPorDia()
     {
-        var v3 = PoliticasDeTeste.V3;
+        var padrao = PoliticasDeTeste.SoPadrao;
 
-        Assert.Equal(Periodicidade.Diaria, v3.LimiteDe("hospedagem")!.Periodicidade);
-        Assert.Equal(Periodicidade.Dia, v3.LimiteDe("alimentacao")!.Periodicidade);
-        Assert.Equal(Periodicidade.Dia, v3.LimiteDe("transporte_urbano")!.Periodicidade);
+        Assert.Equal(Periodicidade.Diaria, padrao.LimiteDe("hospedagem")!.Periodicidade);
+        Assert.Equal(Periodicidade.Dia, padrao.LimiteDe("alimentacao")!.Periodicidade);
+        Assert.Equal(Periodicidade.Dia, padrao.LimiteDe("transporte_urbano")!.Periodicidade);
     }
 
     [Fact]
     public void RN005_CategoriaForaDaPolitica_NaoTemLimite()
     {
-        Assert.Null(PoliticasDeTeste.V3.LimiteDe("coworking"));
-        Assert.Null(PoliticasDeTeste.V3.LimiteDe("transporteurbano"));
-        Assert.Null(PoliticasDeTeste.V3.LimiteDe(""));
+        Assert.Null(PoliticasDeTeste.SoPadrao.LimiteDe("coworking"));
+        Assert.Null(PoliticasDeTeste.SoPadrao.LimiteDe("transporteurbano"));
+        Assert.Null(PoliticasDeTeste.SoPadrao.LimiteDe(""));
     }
 }

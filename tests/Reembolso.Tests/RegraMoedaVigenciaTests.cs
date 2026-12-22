@@ -9,7 +9,7 @@ public class RegraMoedaVigenciaTests
     private static readonly Periodo Junho = new("2026-06", new DateOnly(2026, 6, 1), new DateOnly(2026, 7, 31));
     private static readonly DateOnly Vigencia = new(2026, 7, 1);
 
-    private static readonly PoliticaAplicada Politica = PoliticasDeTeste.V3 with { Vigencia = Vigencia };
+    private static readonly PoliticaAplicada Politica = PoliticasDeTeste.SoPadrao with { Vigencia = Vigencia };
 
     private static ContextoAvaliacao Contexto() =>
         new(Junho, Politica, new Dictionary<string, string>(), new HashSet<string>());

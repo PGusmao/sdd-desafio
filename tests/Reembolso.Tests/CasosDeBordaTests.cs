@@ -24,7 +24,7 @@ public class CasosDeBordaTests
         new(id, DateOnly.Parse(data, System.Globalization.CultureInfo.InvariantCulture), categoria, descricao, fornecedor, valor, nota);
 
     private static Resultado Calcular(params Despesa[] despesas) =>
-        new Motor(PoliticasDeTeste.V3Arquivo, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho, despesas));
+        new Motor(PoliticasDeTeste.SoPadraoArquivo, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho, despesas));
 
     // RN-001 + RN-007: o arredondamento acontece antes da regra da nota (spec 7: "Arredondamento cruza a fronteira")
 
@@ -123,7 +123,7 @@ public class CasosDeBordaTests
     [Fact]
     public void RN010_AcrescimoZero_MantemEmViagemELimiteAplicado()
     {
-        var politica = PoliticasDeTeste.V3Arquivo with { AcrescimoViagemPercentual = 0m };
+        var politica = PoliticasDeTeste.SoPadraoArquivo with { AcrescimoViagemPercentual = 0m };
         var resultado = new Motor(politica, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho,
         [
             Despesa("d-h", "2026-07-14", "hospedagem", 480m, descricao: "Hotel Rio - 2 diarias"),

@@ -33,7 +33,7 @@ Se o que eu pedi não está coberto por nenhuma task, me avise em vez de impleme
 ## Stack e comandos
 
 - Linguagem: C# sobre .NET 10, testes com xUnit (detalhes e motivos em `plan.md`, seção 1).
-- Rodar: `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-v3.json --cambio Envelope-02/cambio.json --output resultado.json`
+- Rodar: `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-padrao.json --cambio Envelope-02/cambio.json --output resultado.json`
 - Testes: `dotnet test` (uma regra: `dotnet test --filter "FullyQualifiedName~RN010"`)
 - Lint/format: `dotnet format --verify-no-changes`; avisos de compilação são erros (`TreatWarningsAsErrors`).
 

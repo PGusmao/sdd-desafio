@@ -92,7 +92,7 @@ public sealed class AceiteEnvelopeTests : IDisposable
 
     private static string Repo(params string[] partes) => Path.Combine([RaizDoRepositorio(), .. partes]);
 
-    private static string PoliticaV3 => Repo("exemplos", "politica-v3.json");
+    private static string PoliticaPadrao => Repo("exemplos", "politica-padrao.json");
 
     private static string PoliticaV4 => Repo("Envelope-02", "politica-v4.json");
 
@@ -216,14 +216,14 @@ public sealed class AceiteEnvelopeTests : IDisposable
     // ---------- tabelas 9.1 a 9.4 ----------
 
     [Fact]
-    public void Exemplo_PoliticaV3_TotalConformeTabela91()
+    public void Exemplo_PoliticaPadrao_TotalConformeTabela91()
     {
         // Os itens da 9.1 já são comparados em ExemploPontaAPontaTests.Exemplo_ItensETotais_ConformeSecao9;
         // aqui só se confirma o total pelo caminho Envelope-02/cambio.json do aceite desta task.
-        using var json = Processar(Repo("exemplos", "despesas-exemplo.json"), PoliticaV3);
+        using var json = Processar(Repo("exemplos", "despesas-exemplo.json"), PoliticaPadrao);
 
         ConferirTotais(json, 1861.84m, 815.43m, 1046.41m);
-        Assert.Equal("v3", json.RootElement.GetProperty("politica").GetProperty("versao").GetString());
+        Assert.Equal("v4", json.RootElement.GetProperty("politica").GetProperty("versao").GetString());
         Assert.Equal("padrao", json.RootElement.GetProperty("politica").GetProperty("origem").GetString());
     }
 
@@ -558,7 +558,7 @@ public sealed class AceiteEnvelopeTests : IDisposable
     [Fact]
     public void RN012_CambioNaoInformado_Codigo2SemResultado()
     {
-        var (codigo, erro, saida) = Rodar(Repo("exemplos", "despesas-exemplo.json"), PoliticaV3, null);
+        var (codigo, erro, saida) = Rodar(Repo("exemplos", "despesas-exemplo.json"), PoliticaPadrao, null);
 
         Assert.Equal(2, codigo);
         Assert.Contains("CAMBIO_NAO_INFORMADO", erro);

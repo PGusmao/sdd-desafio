@@ -68,7 +68,7 @@ public sealed class ExemploPontaAPontaTests : IDisposable
 
         var codigo = ComandoCalcular.Executar([
             "calcular", "--input", CaminhoExemplo(), "--output", saida,
-            "--politica", Path.Combine(RaizDoRepositorio(), "exemplos", "politica-v3.json"),
+            "--politica", Path.Combine(RaizDoRepositorio(), "exemplos", "politica-padrao.json"),
             "--cambio", Path.Combine(RaizDoRepositorio(), "Envelope-02", "cambio.json"),
         ], stdout, stderr);
 

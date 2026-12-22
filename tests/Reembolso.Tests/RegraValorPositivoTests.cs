@@ -8,7 +8,7 @@ public class RegraValorPositivoTests
 {
     private static readonly ContextoAvaliacao Contexto = new(
         new Periodo("2026-07", new DateOnly(2026, 7, 1), new DateOnly(2026, 7, 31)),
-        PoliticasDeTeste.V3,
+        PoliticasDeTeste.SoPadrao,
         new Dictionary<string, string>(),
         new HashSet<string>());
 

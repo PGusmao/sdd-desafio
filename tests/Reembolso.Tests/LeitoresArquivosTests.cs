@@ -172,9 +172,9 @@ public class LeitoresArquivosTests
         Assert.Throws<SolicitacaoInvalidaException>(() => LeitorPolitica.LerArquivo(Caminho("nao-existe.json")));
 
     [Fact]
-    public void Politica_V3Arquivo_TemOsNumerosDoEnunciado()
+    public void Politica_SoPadraoArquivo_TemOsNumerosDoEnunciado()
     {
-        var p = LeitorPolitica.LerArquivo(Caminho("exemplos/politica-v3.json"));
+        var p = LeitorPolitica.LerArquivo(Caminho("exemplos/politica-padrao.json"));
 
         Assert.Equal(new LimiteCategoria(60m, Periodicidade.Dia), p.Padrao["alimentacao"]);
         Assert.Equal(new LimiteCategoria(80m, Periodicidade.Dia), p.Padrao["transporte_urbano"]);
