@@ -37,6 +37,11 @@ public static class LeitorPolitica
             foreach (var centro in LeitorJson.ComoObjeto(centrosJson, "centros_custo").EnumerateObject())
             {
                 var chave = Normalizador.PadronizarTexto(centro.Name);
+                if (chave.Length == 0)
+                {
+                    throw new SolicitacaoInvalidaException($"centros_custo.{centro.Name}: nome de centro de custo vazio depois de padronizado.");
+                }
+
                 if (centros.ContainsKey(chave))
                 {
                     throw new SolicitacaoInvalidaException($"centros_custo: centro de custo repetido '{centro.Name}'.");
@@ -75,6 +80,11 @@ public static class LeitorPolitica
         {
             var chave = Normalizador.PadronizarTexto(categoria.Name);
             var campo = $"{caminho}.{categoria.Name}";
+            if (chave.Length == 0)
+            {
+                throw new SolicitacaoInvalidaException($"{campo}: nome de categoria vazio depois de padronizado.");
+            }
+
             if (limites.ContainsKey(chave))
             {
                 throw new SolicitacaoInvalidaException($"{caminho}: categoria repetida '{categoria.Name}'.");
