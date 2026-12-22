@@ -52,7 +52,7 @@ public static class LeitorSolicitacao
 
             var periodoJson = Objeto(raiz, "periodo", "periodo");
             var periodo = new Periodo(
-                Texto(periodoJson, "competencia", "periodo.competencia"),
+                Competencia(periodoJson, "periodo.competencia"),
                 Data(periodoJson, "inicio", "periodo.inicio"),
                 Data(periodoJson, "fim", "periodo.fim"));
             if (periodo.Inicio > periodo.Fim)
@@ -162,6 +162,26 @@ public static class LeitorSolicitacao
 
         return valor.GetString()!;
     }
+
+    // AMB-042: rótulo AAAA-MM com mês de 01 a 12; não precisa coincidir com inicio e fim.
+    private static string Competencia(JsonElement pai, string caminho)
+    {
+        var texto = Texto(pai, "competencia", caminho);
+        if (!CompetenciaValida(texto))
+        {
+            throw new SolicitacaoInvalidaException($"{caminho}: competência inválida '{texto}', esperava AAAA-MM (mês de 01 a 12).");
+        }
+
+        return texto;
+    }
+
+    private static bool CompetenciaValida(string texto) =>
+        texto.Length == 7
+        && texto[4] == '-'
+        && texto.Take(4).All(char.IsAsciiDigit)
+        && texto[5] is '0' or '1'
+        && char.IsAsciiDigit(texto[6])
+        && int.Parse(texto.AsSpan(5, 2), CultureInfo.InvariantCulture) is >= 1 and <= 12;
 
     private static DateOnly Data(JsonElement pai, string nome, string caminho)
     {

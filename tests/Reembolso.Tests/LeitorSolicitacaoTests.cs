@@ -216,7 +216,7 @@ public class LeitorSolicitacaoTests
     {
         var json = """
             {"colaborador":{"id":"","nome":"","centro_custo":""},
-             "periodo":{"competencia":"","inicio":"2026-07-01","fim":"2026-07-31"},
+             "periodo":{"competencia":"2026-07","inicio":"2026-07-01","fim":"2026-07-31"},
              "despesas":[{"id":"a","data":"2026-07-01","categoria":"","descricao":"","fornecedor":"","valor":0,"tem_nota_fiscal":false}]}
             """;
 
