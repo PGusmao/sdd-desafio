@@ -384,13 +384,14 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     (351,43); `Envelope_Rafael_ConformeTabela93` (1.948,26; solicitado 2.457,52); `Envelope_Dani_ConformeTabela94` (373,76);
     um teste por linha nova da seção 7; `Envelope_DuasExecucoes_MesmaSaida`. Esperados copiados da spec.
 
-- [ ] **T-032** — README e `CLAUDE.md` para a política em arquivo
+- [x] **T-032** — README e `CLAUDE.md` para a política em arquivo
   - **Atende:** entregáveis do desafio; D-006
   - **Depende de:** T-030 · **paralela com T-031**
   - **Aceite:** o README traz o comando novo, os códigos de saída e os formatos de política e de câmbio; `CLAUDE.md`
     com o comando atual, sem `Politica.V3`, e a seção "Fora de escopo" igual à seção 3 da spec; o README roda o exemplo
 
 ---
+  - **Commit:** 0937547
 
 ## Cobertura
 
