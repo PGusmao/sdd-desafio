@@ -406,7 +406,7 @@ decimais e a ordem de leitura (D-011) e o fim da "política v3" (D-012). As trê
 nos mesmos arquivos (`ModelosJustificativa`, leitores, escritor, testes), e a T-035 renomeia fixtures que as duas
 anteriores usam.
 
-- [ ] **T-033** — Acréscimo de viagem zero omite o trecho da justificativa
+- [x] **T-033** — Acréscimo de viagem zero omite o trecho da justificativa
   - **Atende:** spec 4.3 (`{limite_txt}`), RN-010; AMB-036; D-010; plano DT-015
   - **Depende de:** T-032 · **sequencial**
   - **Altera:** `ModelosJustificativa` (`{limite_txt}`: o trecho "ampliado em ..." só aparece em viagem **e** com
@@ -418,7 +418,7 @@ anteriores usam.
     `RN010_AcrescimoPositivo_MantemOTrecho` (50% continua `(ampliado em 50% por viagem)`);
     `RN010_AcrescimoZero_NaoAmplia` (T-026) e `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` continuam verdes;
     `dotnet test` verde.
-  - **Commit:** —
+  - **Commit:** 937a6d3
 
 - [ ] **T-034** — Percentual e taxa com no máximo duas casas decimais
   - **Atende:** RN-001, RN-012, RN-014, spec 4.1.1, 4.1.2, 4.2, 4.3 e seção 4 (ordem de leitura); AMB-035, AMB-037;
