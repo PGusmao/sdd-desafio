@@ -20,7 +20,7 @@ public static class ResolvedorDuplicatas
     /// tiver, a primeira (AMB-012). Na hospedagem a escolha olha antes as diárias (RN-008): a primeira
     /// cópia com quantidade válida e nota, senão a primeira com quantidade válida; se nenhuma tiver
     /// quantidade válida, vale a regra geral (AMB-024). A mantida que não tem nota, mas cujo grupo tem,
-    /// herda a nota (RN-007).
+    /// herda a nota (RN-007). Despesa ignorada (valor em BRL ≤ 0,00, RN-003) fica fora de todos os grupos (AMB-041).
     /// </summary>
     public static ResolucaoDuplicatas Resolver(IReadOnlyList<DespesaNormalizada> despesas, Periodo periodo)
     {
@@ -30,6 +30,13 @@ public static class ResolvedorDuplicatas
         var grupos = new Dictionary<(DateOnly, string, string, string, decimal), List<DespesaNormalizada>>();
         foreach (var despesa in despesas.OrderBy(d => d.Posicao))
         {
+            // RN-003: despesa ignorada (valor em BRL zero ou negativo) não é original nem cópia (AMB-041).
+            // Sem valor em BRL (moeda sem taxa) segue no grupo, como antes.
+            if (despesa.ValorArredondado <= 0m)
+            {
+                continue;
+            }
+
             var chave = (
                 despesa.Despesa.Data,
                 despesa.CategoriaPadronizada,
