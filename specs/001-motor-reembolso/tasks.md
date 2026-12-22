@@ -298,13 +298,14 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `{percentual}` de `limite_txt`; `dotnet test` verde.
   - **Commit:** d18cec4
 
-- [ ] **T-022** — Resolve a política aplicada (centro de custo ou padrão)
+- [x] **T-022** — Resolve a política aplicada (centro de custo ou padrão)
   - **Atende:** RN-013; AMB-025
   - **Depende de:** T-021 · **paralela**
   - **Aceite:** `RN013_CentroComEntrada_UsaOCentroDeCusto` (`CC-COMERCIAL`: alimentação 90 e representação 300);
     `RN013_CentroSemEntrada_UsaOPadrao` (`CC-SUPORTE-N2`, sem `representacao`); `RN013_CategoriaOmitida_CaiNoPadrao`
     (`CC-ADM`, hospedagem 250, `origem` `padrao`); `RN013_CategoriaDeNenhum_NaoEDaPolitica`;
     `RN013_CentroDeCusto_ComparaPadronizado` (`cc-comercial`); `RN013_Origem_PorCategoriaEGeral`
+  - **Commit:** 72eb9ee
 
 - [ ] **T-023** — Lê e valida os arquivos de política e de câmbio; cria `exemplos/politica-v3.json`
   - **Atende:** RN-012 (arquivos), spec 4.1.1 e 4.1.2; AMB-031; DT-010
