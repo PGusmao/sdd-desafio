@@ -482,7 +482,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
   - **Commit:** f792869
 
-- [ ] **T-037** — Faixas de valor e data e falha inesperada como erro de entrada (código 1)
+- [x] **T-037** — Faixas de valor e data e falha inesperada como erro de entrada (código 1)
   - **Atende:** RN-012, spec 4, 4.1.3 e seção 9 (critério de exceção); AMB-039; D-013; plano DT-018
   - **Depende de:** T-036 · **sequencial**
   - **Altera:** `LeitorJson` (`ExigirFaixa` e `ExigirDataNaFaixa`; número que não cabe em `decimal` vira erro citando o
@@ -498,6 +498,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     `Cli_EntradaPatologica_Codigo1SemStackTrace` ([Theory]: aninhamento de 1.000 níveis, número `1e999`, caminho com
     caractere inválido; `stderr` sem `at ` nem `Exception`, nenhum resultado gravado); as tabelas 9.1 a 9.4 continuam
     verdes; `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
+  - **Commit:** 0e3c6ac
 
 - [ ] **T-038** — Chave vazia ou repetida na política invalida o arquivo
   - **Atende:** RN-002, RN-005, RN-012; AMB-040; D-013; plano DT-019
