@@ -10,6 +10,91 @@ Ordem cronológica inversa: a mais recente primeiro.
 
 ---
 
+## D-012 — A "política v3" deixa de existir; política é sempre arquivo (spec 2.1 → 2.2) · `2026-12-22`
+
+**Gatilho:** ao analisar o envelope, o autor notou que a v3 era uma regra fixa no código e que agora a política é um
+arquivo à parte; o que era a v3 é o `padrao` da v4. Resposta do autor: "a V3 deixou de existir pois era uma regra
+fixa [...] o parâmetro política se torna obrigatório".
+
+**O que mudou na spec:**
+
+| Regra                               | De                                                                                            | Para                                                                                                               |
+| ----------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Seção 4, 4.1.1, AMB-031             | `--politica` obrigatório, mas o enunciado ainda falava em "política v3" como política própria | Definição: não existe política v3 nem política embutida; a política é sempre arquivo; a "v3" é só a seção `padrao` |
+| Seção 4.2 (exemplo), 9, 9.1, aceite | `exemplos/politica-v3.json`, `"versao": "v3"`, "Exemplo com a política v3"                    | `exemplos/politica-padrao.json` (mesmo conteúdo, `versao` `v4`): "política só com `padrao`, sem `centros_custo`"   |
+
+As menções ao texto original do RH ("política v3, item 6") nas AMBs ficam, entre aspas: são o requisito de origem.
+
+**Por quê:** manter "política v3" na spec sugeria uma segunda política, com status próprio, quando ela é só um
+arquivo sem `centros_custo`. A v4 do envelope traz o mesmo `padrao`, e o arquivo de exemplo só precisa de um nome que
+diga o que ele é.
+
+**O que isso invalidou:** nada no comportamento. Os totais (R$ 815,43) e as tabelas 9.1 a 9.4 não mudam. Muda
+o nome do arquivo de exemplo, que já era usado por testes, README e CLAUDE.md.
+
+**Tasks afetadas:** T-035 (nova): renomear o arquivo, ajustar testes, README e CLAUDE.md.
+
+**Custo:** 4 arquivos de documentação (`spec.md`, `plan.md`, `tasks.md`, `DECISIONS.md`) e, na T-035, o arquivo
+de exemplo, testes, README e CLAUDE.md.
+
+---
+
+## D-011 — Duas casas decimais para percentual, taxa e arredondamento; ordem de leitura da CLI (spec 2.1 → 2.2) · `2026-12-22`
+
+**Gatilho:** respostas do autor às perguntas abertas do envelope: "sobre o percentual, taxa de câmbio e
+arredondamento, vamos definir no plan só trabalhar com 2 casas decimais" e "a ordem da leitura do CLI pode ser esta
+proposta mesmo" (política, câmbio, solicitação).
+
+**O que mudou na spec:**
+
+| Regra                                    | De                                                                              | Para                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| RN-012, 4.1.1, 4.1.2 (AMB-035, **nova**) | Só os valores monetários tinham duas casas; percentual e taxa não tinham limite | Percentual e taxa têm no máximo duas casas; mais que isso invalida o arquivo (mensagem cita o campo); zeros à direita não contam |
+| Seção 4.2, 4.3 (AMB-035)                 | `taxa_cambio` e `{percentual}` sem formato definido                             | `taxa_cambio` com duas casas; `{percentual}` com até duas, vírgula, sem zeros à direita (`50%`, `12,5%`, `12,25%`)               |
+| Seção 4, RN-012 (AMB-037, **nova**)      | A ordem de leitura estava só no código                                          | Opções, política, câmbio, solicitação; o primeiro erro é o informado                                                             |
+
+Também entraram cinco linhas na seção 7 (percentual e taxa com três casas, taxa com uma casa, acréscimo
+fracionário, política e solicitação inválidas ao mesmo tempo).
+
+**Por quê:** sem limite de casas, a taxa `5.9314` obrigaria a escolher entre arredondar a entrada (e esconder o
+valor real) ou aceitar a precisão cheia; duas casas fecham a conta, e o valor mostrado é o usado. A ordem de leitura
+já era a do código e é determinística; faltava estar na spec.
+
+**O que isso invalidou:** as taxas do envelope (`5.93`, `5.96`, ...) e o 50% da política já têm no máximo duas
+casas: nenhum fixture muda e os totais da seção 9 também não. Mudam o plano (DT-013) e o código dos leitores e do
+escritor.
+
+**Tasks afetadas:** T-034 (nova): leitores rejeitam mais de duas casas, escritor emite `taxa_cambio` com duas casas,
+`Formato.Percentual` com até duas. A ordem de leitura já está implementada; nenhuma task, só teste de
+confirmação dentro da T-034.
+
+**Custo:** 4 arquivos de documentação e, na T-034, `LeitorPolitica`, `LeitorCambio`, escritor e `ModelosJustificativa`.
+
+---
+
+## D-010 — Acréscimo de viagem zero omite o trecho da justificativa (spec 2.1 → 2.2) · `2026-12-22`
+
+**Gatilho:** o autor, sobre o texto "ampliado em 0% por viagem": "ajuste a spec para omitir o trecho".
+
+**O que mudou na spec:**
+
+| Regra                                                  | De                                                                                  | Para                                                                                    |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Seção 4.3 (`{limite_txt}`), RN-010 (AMB-036, **nova**) | Em viagem: `{limite} (ampliado em {percentual}% por viagem)`, mesmo com acréscimo 0 | Com acréscimo 0: só `{limite}`; o limite, o `em_viagem` e o `limite_aplicado` não mudam |
+
+**Por quê:** dizer que o limite foi ampliado em 0% é ruído e confunde quem lê a justificativa; o limite não foi
+ampliado.
+
+**O que isso invalidou:** nenhum valor nem totais. Só o texto da justificativa quando a política traz
+`acrescimo_em_viagem_percentual` 0, o que nenhum fixture atual faz. O teste `RN010_AcrescimoZero_NaoAmplia` (T-026)
+continua valendo para o limite.
+
+**Tasks afetadas:** T-033 (nova): `ModelosJustificativa` e testes.
+
+**Custo:** 4 arquivos de documentação e, na T-033, `ModelosJustificativa` e seus testes.
+
+---
+
 ## D-009 — Viagem amplia também a `representacao` (spec 2.0 → 2.1) · `2026-12-22`
 
 **Gatilho:** o autor releu o requisito ("Colaborador em viagem tem limites ampliados em 50%") e voltou atrás
