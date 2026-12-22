@@ -370,11 +370,12 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `Saida_BlocoPolitica_VersaoVigenciaOrigemELimites`; `Saida_Motivos_NovosComoNaSpec`
   - **Commit:** e24b8ee
 
-- [ ] **T-030** — Comando `calcular` com `--politica` e `--cambio` obrigatórios
+- [x] **T-030** — Comando `calcular` com `--politica` e `--cambio` obrigatórios
   - **Atende:** spec seção 4; RN-012; AMB-031; plano DT-005, DT-010
   - **Depende de:** T-023, T-028, T-029 · **sequencial**
   - **Aceite:** `Cli_SemPolitica_Codigo2_PoliticaNaoInformada`; `Cli_SemCambio_Codigo2_CambioNaoInformado`;
     `Cli_PoliticaInvalida_Codigo1_NaoGrava`; `Cli_CambioInvalido_Codigo1_NaoGrava`; `Cli_EntradaValida_GravaECodigo0` com os quatro argumentos
+  - **Commit:** af40e46
 
 - [ ] **T-031** — Testes de aceitação do envelope e do exemplo com as duas políticas
   - **Atende:** spec 7 (casos novos) e 9 (tabelas 9.1 a 9.4); todas as RN da fase
