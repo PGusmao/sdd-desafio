@@ -1,6 +1,6 @@
 # Plano Técnico — Motor de Cálculo de Reembolso
 
-**Versão:** 2.0 · **Baseado na spec:** 2.0
+**Versão:** 2.1 · **Baseado na spec:** 2.1
 
 > Este arquivo define o COMO. Regra de negócio nova não entra aqui: vai para a `spec.md`.
 
@@ -102,16 +102,16 @@ A chave do centro de custo é o texto padronizado da RN-002. Toda regra e o `Apl
 
 **Categorias.** Passam a ser texto padronizado (as chaves do arquivo); o `enum CategoriaPolitica` deixa de
 existir, porque `representacao` e qualquer categoria futura vêm do arquivo. `CategoriasPolitica` guarda
-só os nomes que a spec trata de modo especial: `hospedagem` (periodicidade `Diaria`, diárias da RN-008) e as
-duas ampliadas em viagem, `alimentacao` e `transporte_urbano` (AMB-027). O rótulo das justificativas fica no
+só o nome que a spec trata de modo especial: `hospedagem` (periodicidade `Diaria`, diárias da RN-008). Quem é
+ampliado em viagem não é lista de nomes: é a periodicidade `Dia` (AMB-027, D-009). O rótulo das justificativas fica no
 `ModelosJustificativa` (spec 4.3).
 
 **Números.** Nenhuma regra usa valor literal: limites, piso da nota e acréscimo vêm da `PoliticaAplicada`.
 Para os testes, `exemplos/politica-v3.json` reproduz a política do enunciado e `Envelope-02/politica-v4.json`
 é a do envelope; `Politica.V3` desaparece do código de produção.
 
-**Ampliação em viagem.** `limite × (1 + AcrescimoViagemPercentual / 100)` só para `alimentacao` e
-`transporte_urbano`, em dia de viagem. Os valores da v4 (50) dão 1,5, como antes.
+**Ampliação em viagem.** `limite × (1 + AcrescimoViagemPercentual / 100)` para toda categoria de
+periodicidade `Dia`, em dia de viagem; a `Diaria` (hospedagem) nunca. Os valores da v4 (50) dão 1,5, como antes.
 
 ### 4.1 Padrões de texto
 
