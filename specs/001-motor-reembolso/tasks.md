@@ -377,12 +377,13 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `Cli_PoliticaInvalida_Codigo1_NaoGrava`; `Cli_CambioInvalido_Codigo1_NaoGrava`; `Cli_EntradaValida_GravaECodigo0` com os quatro argumentos
   - **Commit:** af40e46
 
-- [ ] **T-031** — Testes de aceitação do envelope e do exemplo com as duas políticas
+- [x] **T-031** — Testes de aceitação do envelope e do exemplo com as duas políticas
   - **Atende:** spec 7 (casos novos) e 9 (tabelas 9.1 a 9.4); todas as RN da fase
   - **Depende de:** T-030 · **paralela com T-032**
   - **Aceite:** `Exemplo_ItensETotais_ConformeSecao9` com `exemplos/politica-v3.json` (815,43); `Exemplo_PoliticaV4_ConformeTabela92`
     (351,43); `Envelope_Rafael_ConformeTabela93` (1.948,26; solicitado 2.457,52); `Envelope_Dani_ConformeTabela94` (373,76);
     um teste por linha nova da seção 7; `Envelope_DuasExecucoes_MesmaSaida`. Esperados copiados da spec.
+  - **Commit:** 92b58b9
 
 - [x] **T-032** — README e `CLAUDE.md` para a política em arquivo
   - **Atende:** entregáveis do desafio; D-006
@@ -399,19 +400,19 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
-| RN-001 | AMB-016, AMB-030 | T-003, T-024 | T-003, T-018, T-024, T-031 | [ ] |
+| RN-001 | AMB-016, AMB-030 | T-003, T-024 | T-003, T-018, T-024, T-031 | [x] |
 | RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [x] |
-| RN-003 | AMB-015 | T-006, T-028 | T-006, T-018, T-031 | [ ] |
+| RN-003 | AMB-015 | T-006, T-028 | T-006, T-018, T-031 | [x] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
-| RN-005 | AMB-026 | T-008, T-026 | T-008, T-026, T-031 | [ ] |
-| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030 | T-010, T-020, T-027 | T-010, T-018, T-020, T-027, T-031 | [ ] |
-| RN-007 | AMB-004, AMB-005, AMB-024, AMB-030 | T-009, T-020, T-026 | T-009, T-018, T-020, T-026, T-031 | [ ] |
+| RN-005 | AMB-026 | T-008, T-026 | T-008, T-026, T-031 | [x] |
+| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030 | T-010, T-020, T-027 | T-010, T-018, T-020, T-027, T-031 | [x] |
+| RN-007 | AMB-004, AMB-005, AMB-024, AMB-030 | T-009, T-020, T-026 | T-009, T-018, T-020, T-026, T-031 | [x] |
 | RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [x] |
-| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024, AMB-034 | T-012, T-020, T-025 | T-012, T-018, T-020, T-025, T-031 | [ ] |
-| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027 | T-013, T-026 | T-013, T-018, T-026, T-031 | [ ] |
-| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014, T-026 | T-014, T-018, T-026, T-031 | [ ] |
-| RN-012 | AMB-031, AMB-033 | T-004, T-023, T-029, T-030 | T-004, T-016, T-023, T-029, T-030 | [ ] |
-| RN-013 | AMB-025 | T-022, T-028 | T-022, T-028, T-031 | [ ] |
-| RN-014 | AMB-028, AMB-029, AMB-030 | T-024, T-025 | T-024, T-025, T-031 | [ ] |
-| RN-015 | AMB-032 | T-025 | T-025, T-031 | [ ] |
-| Spec 4.3 (justificativas) | — | T-002, T-020, T-021 | T-002, T-017, T-020, T-021 | [ ] |
+| RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024, AMB-034 | T-012, T-020, T-025 | T-012, T-018, T-020, T-025, T-031 | [x] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027 | T-013, T-026 | T-013, T-018, T-026, T-031 | [x] |
+| RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014, T-026 | T-014, T-018, T-026, T-031 | [x] |
+| RN-012 | AMB-031, AMB-033 | T-004, T-023, T-029, T-030 | T-004, T-016, T-023, T-029, T-030 | [x] |
+| RN-013 | AMB-025 | T-022, T-028 | T-022, T-028, T-031 | [x] |
+| RN-014 | AMB-028, AMB-029, AMB-030 | T-024, T-025 | T-024, T-025, T-031 | [x] |
+| RN-015 | AMB-032 | T-025 | T-025, T-031 | [x] |
+| Spec 4.3 (justificativas) | — | T-002, T-020, T-021 | T-002, T-017, T-020, T-021 | [x] |
