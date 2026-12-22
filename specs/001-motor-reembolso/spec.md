@@ -1124,18 +1124,16 @@ O sistema está pronto quando:
 - [x] Todo item da entrada aparece na saída com `status`, `motivo` e `justificativa`
       (`Exemplo_TodoItemDaEntrada_AparecePreenchidoNaOrdemDaEntrada`).
 - [x] Toda `justificativa` é exatamente o modelo do seu `motivo` (seção 4.3) (`Justificativa_ModeloPorMotivo_TextoExatoDaSpec`).
-- [ ] `total_reembolsavel` é a soma exata dos itens, sem diferença de centavos. Os testes atuais
-      (`Exemplo_TotalReembolsavel_ESomaExataDosItens`, `Motor_ResumoSomaSemDiferenca`) cobrem o exemplo; a garantia geral,
-      com limite ampliado fracionário, vem da T-036 (AMB-038).
-- [ ] Cada caso da seção 7 tem o comportamento descrito. As linhas anteriores à spec 2.3 têm teste
-      (`CasosDeBordaTests`, `AceiteEnvelopeTests`); as da 2.3 chegam com as T-036 a T-041.
+- [x] `total_reembolsavel` é a soma exata dos itens, sem diferença de centavos (`Exemplo_TotalReembolsavel_ESomaExataDosItens`,
+      `Motor_ResumoSomaSemDiferenca` e, com limite ampliado fracionário, `RN010_LimiteAmpliadoFracionario_TotalEASomaExataDosItens`, T-036).
+- [x] Cada caso da seção 7 tem o comportamento descrito (`CasosDeBordaTests`, `AceiteEnvelopeTests` e os testes das T-033 a T-041).
 - [x] Uma solicitação inválida não gera arquivo de resultado (`RN012_EntradaInvalida_NaoGravaECodigo1`,
       `Cli_PoliticaInvalida_Codigo1_NaoGrava`, `Cli_CambioInvalido_Codigo1_NaoGrava`).
 - [x] Executar duas vezes a mesma entrada gera o mesmo resultado (`Cli_MesmaEntradaDuasVezes_BytesIdenticos`,
       `Exemplo_DuasExecucoes_MesmaSaida`, `Envelope_DuasExecucoes_MesmaSaida`).
-- [ ] Entrada fora das faixas da seção 4.1.3, ou qualquer falha inesperada, termina com código 1 e mensagem, nunca
-      com exceção não tratada (T-037).
-- [ ] `--output` igual a um arquivo de entrada termina com código 2 e `SAIDA_IGUAL_A_ENTRADA` (T-041).
+- [x] Entrada fora das faixas da seção 4.1.3, ou qualquer falha inesperada, termina com código 1 e mensagem, nunca
+      com exceção não tratada (`Cli_EntradaPatologica_Codigo1SemStackTrace`, `RN012_Valor_AcimaDoTeto_RejeitaCitandoOCampo`; T-037).
+- [x] `--output` igual a um arquivo de entrada termina com código 2 e `SAIDA_IGUAL_A_ENTRADA` (`Cli_SaidaIgualAEntrada_Codigo2_SaidaIgualAEntrada`, T-041).
 
 ### 9.1 Exemplo com política só com `padrao` (`exemplos/politica-padrao.json`)
 
