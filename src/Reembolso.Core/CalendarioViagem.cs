@@ -51,10 +51,15 @@ public static partial class CalendarioViagem
     /// <param name="despesas">Despesas normalizadas (RN-001 e RN-002).</param>
     /// <param name="duplicatasMantidas">Cópias de <see cref="ResolvedorDuplicatas.Resolver"/>: id da cópia → id da mantida.</param>
     /// <param name="periodo">Período de apuração.</param>
+    /// <param name="vigencia">
+    /// Primeiro dia da política (RN-015, DT-012): hospedagem de data anterior não comprova viagem. Sem valor,
+    /// não há corte. A hospedagem sem valor em BRL (moeda sem taxa, RN-014) também não comprova.
+    /// </param>
     public static IReadOnlySet<DateOnly> ApurarDiasDeViagem(
         IReadOnlyList<DespesaNormalizada> despesas,
         IReadOnlyDictionary<string, string> duplicatasMantidas,
-        Periodo periodo)
+        Periodo periodo,
+        DateOnly? vigencia = null)
     {
         ArgumentNullException.ThrowIfNull(despesas);
         ArgumentNullException.ThrowIfNull(duplicatasMantidas);
@@ -68,6 +73,7 @@ public static partial class CalendarioViagem
                 || item.ValorArredondado is not > 0
                 || data < periodo.Inicio
                 || data > periodo.Fim
+                || (vigencia is { } inicioVigencia && data < inicioVigencia)
                 || duplicatasMantidas.ContainsKey(item.Despesa.Id))
             {
                 continue;
