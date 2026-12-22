@@ -326,12 +326,13 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN001_Conversao_ArredondaUmaVez` (0,01 USD a 5,50 → 0,06); `RN014_CotacaoPorMoeda` (dia com USD e sem EUR usa o EUR anterior)
   - **Commit:** 00c3042
 
-- [ ] **T-025** — Recusa moeda sem taxa e despesa anterior à vigência
+- [x] **T-025** — Recusa moeda sem taxa e despesa anterior à vigência
   - **Atende:** RN-014 (recusa), RN-015, RN-009 (hospedagem sem taxa ou fora da vigência não comprova viagem); AMB-032, AMB-034; DT-011, DT-012
   - **Depende de:** T-024 · **paralela com T-026**
   - **Aceite:** `RN014_RegraMoedaComTaxa_RecusaComOModelo` (texto exato, `valor_solicitado` nulo, `limite_aplicado` nulo);
     `RN015_AnteriorAVigencia_Recusa` (30/06 com vigência 01/07); `RN015_NaDataDeVigencia_Processa` (01/07);
     `RN015_Hospedagem_ForaDaVigencia_NaoComprovaViagem`; `RN009_HospedagemSemTaxa_NaoComprovaViagem`
+  - **Commit:** 8d6a509
 
 - [ ] **T-026** — Categoria, nota e limites pela política aplicada
   - **Atende:** RN-005, RN-007, RN-010, RN-011; AMB-026, AMB-027, AMB-030
