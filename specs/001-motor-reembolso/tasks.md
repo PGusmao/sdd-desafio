@@ -525,7 +525,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     continuam verdes; `dotnet test` verde.
   - **Commit:** 530a0a6
 
-- [ ] **T-040** — Competência `AAAA-MM`; cotação sem prazo de antiguidade
+- [x] **T-040** — Competência `AAAA-MM`; cotação sem prazo de antiguidade
   - **Atende:** RN-012, RN-014, spec 4.1; AMB-042, AMB-043; D-013; plano DT-021
   - **Depende de:** T-037 · **paralela com T-038 e T-041**
   - **Altera:** `LeitorSolicitacao` (`periodo.competencia` valida `^[0-9]{4}-(0[1-9]|1[0-2])$`, citando o campo); nenhum
@@ -536,6 +536,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     (`2026-06` com período de julho; a saída copia `2026-06`);
     `RN014_CotacaoMuitoAntiga_Vale` (última cotação 211 dias antes: converte e `data_taxa` informa a data);
     `Exemplo_ItensETotais_ConformeSecao9` e as tabelas 9.2 a 9.4 continuam verdes; `dotnet test` verde.
+  - **Commit:** 765286d
 
 - [x] **T-041** — CLI: rótulos de erro, `SAIDA_IGUAL_A_ENTRADA`, `--opcao=valor` e ordem das opções
   - **Atende:** spec 4, RN-012; AMB-037, AMB-044; D-013; plano DT-022
@@ -562,19 +563,19 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
-| RN-001 | AMB-016, AMB-030, AMB-035, AMB-038 | T-003, T-024, T-034, T-036 | T-003, T-018, T-024, T-031, T-034 | [ ] |
-| RN-002 | AMB-014, AMB-020, AMB-040 | T-003, T-038 | T-003, T-018 | [ ] |
-| RN-003 | AMB-015, AMB-041 | T-006, T-028, T-039 | T-006, T-018, T-031 | [ ] |
+| RN-001 | AMB-016, AMB-030, AMB-035, AMB-038 | T-003, T-024, T-034, T-036 | T-003, T-018, T-024, T-031, T-034 | [x] |
+| RN-002 | AMB-014, AMB-020, AMB-040 | T-003, T-038 | T-003, T-018 | [x] |
+| RN-003 | AMB-015, AMB-041 | T-006, T-028, T-039 | T-006, T-018, T-031 | [x] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
-| RN-005 | AMB-026, AMB-040 | T-008, T-026, T-038 | T-008, T-026, T-031 | [ ] |
-| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030, AMB-041 | T-010, T-020, T-027, T-039 | T-010, T-018, T-020, T-027, T-031 | [ ] |
+| RN-005 | AMB-026, AMB-040 | T-008, T-026, T-038 | T-008, T-026, T-031 | [x] |
+| RN-006 | AMB-011, AMB-012, AMB-024, AMB-030, AMB-041 | T-010, T-020, T-027, T-039 | T-010, T-018, T-020, T-027, T-031 | [x] |
 | RN-007 | AMB-004, AMB-005, AMB-024, AMB-030 | T-009, T-020, T-026 | T-009, T-018, T-020, T-026, T-031 | [x] |
 | RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [x] |
 | RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024, AMB-034 | T-012, T-020, T-025 | T-012, T-018, T-020, T-025, T-031 | [x] |
-| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027, AMB-036, AMB-038 | T-013, T-026, T-033, T-036 | T-013, T-018, T-026, T-031, T-033 | [ ] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027, AMB-036, AMB-038 | T-013, T-026, T-033, T-036 | T-013, T-018, T-026, T-031, T-033 | [x] |
 | RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014, T-026 | T-014, T-018, T-026, T-031 | [x] |
-| RN-012 | AMB-031, AMB-033, AMB-035, AMB-037, AMB-038 a AMB-040, AMB-042, AMB-044 | T-004, T-023, T-029, T-030, T-034, T-035, T-036, T-037, T-038, T-040, T-041 | T-004, T-016, T-023, T-029, T-030, T-034, T-035 | [ ] |
+| RN-012 | AMB-031, AMB-033, AMB-035, AMB-037, AMB-038 a AMB-040, AMB-042, AMB-044 | T-004, T-023, T-029, T-030, T-034, T-035, T-036, T-037, T-038, T-040, T-041 | T-004, T-016, T-023, T-029, T-030, T-034, T-035 | [x] |
 | RN-013 | AMB-025 | T-022, T-028 | T-022, T-028, T-031 | [x] |
-| RN-014 | AMB-028, AMB-029, AMB-030, AMB-035, AMB-043 | T-024, T-025, T-034, T-040 | T-024, T-025, T-031, T-034 | [ ] |
+| RN-014 | AMB-028, AMB-029, AMB-030, AMB-035, AMB-043 | T-024, T-025, T-034, T-040 | T-024, T-025, T-031, T-034 | [x] |
 | RN-015 | AMB-032 | T-025 | T-025, T-031 | [x] |
-| Spec 4.3 (justificativas) | AMB-035, AMB-036, AMB-038 | T-002, T-020, T-021, T-033, T-034, T-036 | T-002, T-017, T-020, T-021, T-033, T-034 | [ ] |
+| Spec 4.3 (justificativas) | AMB-035, AMB-036, AMB-038 | T-002, T-020, T-021, T-033, T-034, T-036 | T-002, T-017, T-020, T-021, T-033, T-034 | [x] |
