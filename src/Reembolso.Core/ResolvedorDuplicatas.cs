@@ -15,8 +15,8 @@ public sealed record ResolucaoDuplicatas(
 public static class ResolvedorDuplicatas
 {
     /// <summary>
-    /// Duplicatas têm mesma data, categoria padronizada, fornecedor padronizado e valor arredondado (a
-    /// descrição não entra). Mantém-se a primeira, na ordem da entrada, com nota fiscal ou, se nenhuma
+    /// Duplicatas têm mesma data, categoria padronizada, fornecedor padronizado, moeda (sem diferenciar
+    /// maiúsculas; ausente vale BRL) e valor original arredondado (a descrição não entra; AMB-030). Mantém-se a primeira, na ordem da entrada, com nota fiscal ou, se nenhuma
     /// tiver, a primeira (AMB-012). Na hospedagem a escolha olha antes as diárias (RN-008): a primeira
     /// cópia com quantidade válida e nota, senão a primeira com quantidade válida; se nenhuma tiver
     /// quantidade válida, vale a regra geral (AMB-024). A mantida que não tem nota, mas cujo grupo tem,
@@ -27,13 +27,14 @@ public static class ResolvedorDuplicatas
         ArgumentNullException.ThrowIfNull(despesas);
         ArgumentNullException.ThrowIfNull(periodo);
 
-        var grupos = new Dictionary<(DateOnly, string, string, decimal), List<DespesaNormalizada>>();
+        var grupos = new Dictionary<(DateOnly, string, string, string, decimal), List<DespesaNormalizada>>();
         foreach (var despesa in despesas.OrderBy(d => d.Posicao))
         {
             var chave = (
                 despesa.Despesa.Data,
                 despesa.CategoriaPadronizada,
                 Normalizador.PadronizarTexto(despesa.Despesa.Fornecedor),
+                string.IsNullOrEmpty(despesa.Despesa.Moeda) ? "BRL" : despesa.Despesa.Moeda.ToUpperInvariant(),
                 despesa.ValorOriginal);
 
             if (!grupos.TryGetValue(chave, out var grupo))
