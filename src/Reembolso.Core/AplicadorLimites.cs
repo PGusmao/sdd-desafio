@@ -138,7 +138,9 @@ public sealed class AplicadorLimites
         return decisoes;
     }
 
-    /// <summary>Limite do dia; em viagem, ampliado pelo acréscimo da política (RN-010).</summary>
+    /// <summary>Limite do dia; em viagem, ampliado pelo acréscimo da política e arredondado pela RN-001 (RN-010).</summary>
     private decimal LimiteDoDia(decimal limite, bool emViagem) =>
-        emViagem ? limite * (1m + _politica.AcrescimoViagemPercentual / 100m) : limite;
+        emViagem
+            ? Math.Round(limite * (1m + _politica.AcrescimoViagemPercentual / 100m), 2, MidpointRounding.AwayFromZero)
+            : limite;
 }

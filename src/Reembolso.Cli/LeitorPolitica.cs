@@ -53,6 +53,8 @@ public static class LeitorPolitica
             throw new SolicitacaoInvalidaException("nota_fiscal_obrigatoria_acima_de: não pode ser negativo.");
         }
 
+        LeitorJson.ExigirAteDuasCasas(piso, "nota_fiscal_obrigatoria_acima_de");
+
         var acrescimo = LeitorJson.Numero(raiz, "acrescimo_em_viagem_percentual", "acrescimo_em_viagem_percentual");
         if (acrescimo < 0)
         {
@@ -82,6 +84,8 @@ public static class LeitorPolitica
             {
                 throw new SolicitacaoInvalidaException($"{campo}.limite: não pode ser negativo.");
             }
+
+            LeitorJson.ExigirAteDuasCasas(limite, $"{campo}.limite");
 
             var periodicidade = LerPeriodicidade(item, chave, campo);
             limites[chave] = new LimiteCategoria(limite, periodicidade);
