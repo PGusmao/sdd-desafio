@@ -284,7 +284,7 @@ T-001 → T-002 ─┬─ T-003
 A spec 2.0 (D-006, D-007, D-008) muda a política de código para arquivo, converte moedas e não implementa o item C. As tasks T-021 a T-032 continuam a numeração. Os fixtures `Envelope-02/` e `exemplos/politica-v3.json` são
 dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma execução do sistema.
 
-- [ ] **T-021** — Contratos do envelope: tipos, motivos, modelos de justificativa e migração mecânica dos testes
+- [x] **T-021** — Contratos do envelope: tipos, motivos, modelos de justificativa e migração mecânica dos testes
   - **Atende:** spec 4.1 a 4.3; RN-013 a RN-015 (contratos); plano seções 3 e 4, DT-010 a DT-012
   - **Depende de:** T-020 · **sequencial** (os contratos mudam em commit próprio antes das demais)
   - **Altera:** `Despesa.Moeda` (`BRL` se ausente); `DespesaNormalizada` (`ValorOriginal`, `ValorArredondado?`, `Taxa`,
@@ -296,6 +296,7 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
   - **Aceite:** `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` com os 4 modelos novos ou alterados
     (`MOEDA_SEM_TAXA`, `LANCAMENTO_FORA_DA_POLITICA_VIGENTE`, limite zero, hospedagem com `{limite_diaria}`) e o
     `{percentual}` de `limite_txt`; `dotnet test` verde.
+  - **Commit:** d18cec4
 
 - [ ] **T-022** — Resolve a política aplicada (centro de custo ou padrão)
   - **Atende:** RN-013; AMB-025
