@@ -118,6 +118,24 @@ public class CasosDeBordaTests
             segundo.Justificativa);
     }
 
+    // RN-010 (D-010): acréscimo zero só some do texto; o dia continua de viagem
+
+    [Fact]
+    public void RN010_AcrescimoZero_MantemEmViagemELimiteAplicado()
+    {
+        var politica = PoliticasDeTeste.V3Arquivo with { AcrescimoViagemPercentual = 0m };
+        var resultado = new Motor(politica, PoliticasDeTeste.SemCambio).Calcular(new Solicitacao(Marina, Julho,
+        [
+            Despesa("d-h", "2026-07-14", "hospedagem", 480m, descricao: "Hotel Rio - 2 diarias"),
+            Despesa("d-a", "2026-07-15", "alimentacao", 50m),
+        ]));
+
+        var item = resultado.Itens[1];
+        Assert.True(item.EmViagem);
+        Assert.Equal(60m, item.LimiteAplicado);
+        Assert.Equal("Limite diário de alimentação é R$ 60,00; valor dentro do limite.", item.Justificativa);
+    }
+
     // RN-009 + RN-010: dia do check-out
 
     [Fact]

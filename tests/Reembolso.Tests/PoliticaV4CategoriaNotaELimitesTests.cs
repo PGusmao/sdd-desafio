@@ -176,8 +176,45 @@ public class PoliticaV4CategoriaNotaELimitesTests
         Assert.Equal(Status.Parcial, decisao.Status);
         Assert.Equal(90m, decisao.ValorReembolsavel);
         Assert.Equal(90m, decisao.LimiteAplicado);
-        Assert.Equal("Limite diário de alimentação é R$ 90,00 (ampliado em 0% por viagem); excedente de R$ 10,00 cortado.", decisao.Justificativa);
+        Assert.Equal("Limite diário de alimentação é R$ 90,00; excedente de R$ 10,00 cortado.", decisao.Justificativa);
     }
+
+    [Fact]
+    public void RN010_AcrescimoZero_OmiteOTrecho_EmDiaDeViagem()
+    {
+        var item = Item("e-001", "alimentacao", 50m, new DateOnly(2026, 7, 10));
+
+        var decisao = Assert.Single(new AplicadorLimites(PoliticaAcrescimoZero()).AplicarDiarios([item], DiaDeViagem));
+
+        Assert.Equal(Status.Aprovado, decisao.Status);
+        Assert.Equal("Limite diário de alimentação é R$ 60,00; valor dentro do limite.", decisao.Justificativa);
+    }
+
+    [Fact]
+    public void RN010_AcrescimoZero_OmiteOTrecho_EmLimiteExcedido()
+    {
+        var item = Item("e-001", "alimentacao", 70m, new DateOnly(2026, 7, 10));
+
+        var decisao = Assert.Single(new AplicadorLimites(PoliticaAcrescimoZero()).AplicarDiarios([item], DiaDeViagem));
+
+        Assert.Equal("Limite diário de alimentação é R$ 60,00; excedente de R$ 10,00 cortado.", decisao.Justificativa);
+    }
+
+    [Fact]
+    public void RN010_AcrescimoPositivo_MantemOTrecho()
+    {
+        var item = Item("e-001", "alimentacao", 50m, new DateOnly(2026, 7, 10));
+
+        var decisao = Assert.Single(new AplicadorLimites(Politica("CC-X", 50m, L("alimentacao", 60m, Periodicidade.Dia)))
+            .AplicarDiarios([item], DiaDeViagem));
+
+        Assert.Equal(
+            "Limite diário de alimentação é R$ 90,00 (ampliado em 50% por viagem); valor dentro do limite.",
+            decisao.Justificativa);
+    }
+
+    private static PoliticaAplicada PoliticaAcrescimoZero() =>
+        Politica("CC-X", 0m, L("alimentacao", 60m, Periodicidade.Dia));
 
     // RN-011
 

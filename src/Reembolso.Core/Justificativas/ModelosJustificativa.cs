@@ -83,7 +83,7 @@ public static class ModelosJustificativa
     };
 
     private static string LimiteTxt(decimal limite, bool emViagem, decimal percentual) =>
-        emViagem
+        emViagem && percentual > 0m
             ? $"{Formato.Dinheiro(limite)} (ampliado em {Formato.Percentual(percentual)}% por viagem)"
             : Formato.Dinheiro(limite);
 }
