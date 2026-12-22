@@ -359,12 +359,13 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
   - **Aceite:** `Motor_Ordem_MoedaSemTaxaAntesDeTudo`; `Motor_Ordem_VigenciaDepoisDoPeriodo`;
     `Motor_Totais_ItemSemTaxaFicaFora`; `Motor_PoliticaAplicada_VaiNoResultado`; `Exemplo_ItensETotais_ConformeSecao9` continua verde
 
-- [ ] **T-029** — Leitura de `moeda` e saída com campos de moeda e bloco `politica`
+- [x] **T-029** — Leitura de `moeda` e saída com campos de moeda e bloco `politica`
   - **Atende:** spec 4.1, 4.2; RN-012 (`moeda`), AMB-033
   - **Depende de:** T-021 · **paralela**
   - **Aceite:** `RN012_Moeda_AusenteENulaValemBrl`; `RN012_Moeda_VaziaOuInvalida_Rejeita` (`""`, `"EURO"`);
     `Saida_TemMoedaValorOriginalTaxaEDataTaxa`; `Saida_ValorSolicitadoNulo_EmMoedaSemTaxa`;
     `Saida_BlocoPolitica_VersaoVigenciaOrigemELimites`; `Saida_Motivos_NovosComoNaSpec`
+  - **Commit:** e24b8ee
 
 - [ ] **T-030** — Comando `calcular` com `--politica` e `--cambio` obrigatórios
   - **Atende:** spec seção 4; RN-012; AMB-031; plano DT-005, DT-010
