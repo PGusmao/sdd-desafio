@@ -33,7 +33,7 @@ Se o que eu pedi não está coberto por nenhuma task, me avise em vez de impleme
 ## Stack e comandos
 
 - Linguagem: C# sobre .NET 10, testes com xUnit (detalhes e motivos em `plan.md`, seção 1).
-- Rodar: `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --output resultado.json`
+- Rodar: `dotnet run --project src/Reembolso.Cli -- calcular --input exemplos/despesas-exemplo.json --politica exemplos/politica-v3.json --cambio Envelope-02/cambio.json --output resultado.json`
 - Testes: `dotnet test` (uma regra: `dotnet test --filter "FullyQualifiedName~RN010"`)
 - Lint/format: `dotnet format --verify-no-changes`; avisos de compilação são erros (`TreatWarningsAsErrors`).
 
@@ -45,7 +45,9 @@ A arquitetura e as decisões técnicas estão em `plan.md`; aqui só o que não 
 - `Reembolso.Core` é puro: sem JSON, arquivo, console, relógio nem cultura. `Reembolso.Cli` é fino
   (argumentos, JSON, gravação). A dependência é só `Cli → Core`.
 - Textos de justificativa só em `ModelosJustificativa`; um método por modelo da spec 4.3.
-- Política só em `Politica.V3`; nenhuma regra usa número literal.
+- A política vem só do arquivo `--politica` (e o câmbio de `--cambio`); não há política no código. Regras consultam a
+  `PoliticaAplicada` (RN-013); nenhuma usa número literal. Categorias são texto padronizado (`CategoriasPolitica` só
+  nomeia `hospedagem`); não há enum de categoria.
 - Regras eliminatórias implementam `IRegraEliminatoria`; a ordem das regras é definida só no `Motor`.
 - Erro de entrada: mensagem em `stderr` e código de saída 1; uso incorreto, 2 (`plan.md`, DT-005).
 - Valores monetários: `decimal`, arredondado com `Math.Round(v, 2, MidpointRounding.AwayFromZero)` (RN-001).
@@ -53,8 +55,15 @@ A arquitetura e as decisões técnicas estão em `plan.md`; aqui só o que não 
 
 ## Fora de escopo
 
-Não implemente (spec, seção 3): pagamento ou integração com folha/banco/contabilidade; fluxo de aprovação
-humana ou revisão manual; validação da nota fiscal em si; histórico entre execuções; mais de um colaborador
-por solicitação; busca de taxas de câmbio (só se converte com o arquivo `--cambio`); abatimento de estornos do
-total; limites por cargo ou cidade (por centro de custo, sim); calendário de fins de semana e feriados; fila de
-aprovação de itens acima de R$ 500 (D-008).
+Copiado da spec, seção 3. O sistema:
+
+- Não efetua pagamento nem se integra a folha, banco ou contabilidade.
+- Não tem fluxo de aprovação humana, contestação ou revisão manual: todo item sai decidido.
+- Não valida a nota fiscal em si (autenticidade, valor, emitente); confia no indicador informado.
+- Não guarda histórico: não detecta duplicata entre execuções ou entre períodos diferentes.
+- Não processa mais de um colaborador por solicitação.
+- Não busca taxas de câmbio: converte só com a tabela informada (RN-014); os limites são sempre em reais.
+- Não abate estornos do total a pagar (ver AMB-015).
+- Não diferencia limites por cargo ou cidade; por centro de custo, sim (RN-013).
+- Não considera calendário de fins de semana e feriados; a taxa de um dia sem cotação vem da última cotação anterior da tabela (RN-014), sem consultar calendário.
+- Não tem a fila de aprovação de itens acima de R$ 500 (item C do envelope; D-008).
