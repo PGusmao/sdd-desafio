@@ -354,12 +354,13 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
     `RN006_BrlAusenteEBrlExplicito_SaoIguais`
   - **Commit:** fe9dff8
 
-- [ ] **T-028** — `Motor` na ordem da seção 8 da spec 2.0, com política aplicada e totais
+- [x] **T-028** — `Motor` na ordem da seção 8 da spec 2.0, com política aplicada e totais
   - **Atende:** spec 4.2 (totais, `politica`) e seção 8; RN-013 a RN-015, RN-009
   - **Depende de:** T-022 a T-027 · **sequencial**
   - **Altera:** `Motor` (recebe `Politica` e `TabelaCambio`; resolve a política do centro de custo, converte, 9 regras na ordem da seção 8, `Resumo` ignorando itens sem valor em BRL)
   - **Aceite:** `Motor_Ordem_MoedaSemTaxaAntesDeTudo`; `Motor_Ordem_VigenciaDepoisDoPeriodo`;
     `Motor_Totais_ItemSemTaxaFicaFora`; `Motor_PoliticaAplicada_VaiNoResultado`; `Exemplo_ItensETotais_ConformeSecao9` continua verde
+  - **Commit:** 64bcc08
 
 - [x] **T-029** — Leitura de `moeda` e saída com campos de moeda e bloco `politica`
   - **Atende:** spec 4.1, 4.2; RN-012 (`moeda`), AMB-033
