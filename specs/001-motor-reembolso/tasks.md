@@ -1,6 +1,6 @@
 # Tasks — Motor de Cálculo de Reembolso
 
-**Versão:** 2.1 · **Baseado na spec:** 2.1 e no plano 2.1
+**Versão:** 2.2 · **Baseado na spec:** 2.2 e no plano 2.2
 
 > Cada task vira **um commit**, com o código e os testes dela. Uma task só está concluída quando
 > os testes do **Aceite** passam e a suíte inteira continua passando.
@@ -30,6 +30,9 @@
 | 10 | T-028 | **Sequencial** (integração no `Motor`) | ondas 8 e 9 integradas |
 | 11 | T-030 | **Sequencial** | T-023, T-028 e T-029 |
 | 12 | T-031 e T-032 | **Paralelo** entre si | T-030 |
+| 13 | T-033 | **Sequencial** (texto do limite em viagem, spec 2.2) | onda 12 integrada |
+| 14 | T-034 | **Sequencial** (duas casas decimais; mesmos arquivos da T-033) | T-033 |
+| 15 | T-035 | **Sequencial** (fim da política v3; toca testes, exemplos, README e `CLAUDE.md`) | T-034 |
 
 ```
 T-001 → T-002 ─┬─ T-003
@@ -281,8 +284,8 @@ T-001 → T-002 ─┬─ T-003
 
 ## Fase 6 — Envelope (Dia 2: política por centro de custo, moeda e câmbio)
 
-A spec 2.0 (D-006, D-007, D-008) muda a política de código para arquivo, converte moedas e não implementa o item C. As tasks T-021 a T-032 continuam a numeração. Os fixtures `Envelope-02/` e `exemplos/politica-v3.json` são
-dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma execução do sistema.
+A spec 2.0 (D-006, D-007, D-008) muda a política de código para arquivo, converte moedas e não implementa o item C. As tasks T-021 a T-032 continuam a numeração. Os fixtures `Envelope-02/` e o arquivo de exemplo da política (hoje
+`exemplos/politica-padrao.json`, renomeado na T-035) são dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma execução do sistema.
 
 - [x] **T-021** — Contratos do envelope: tipos, motivos, modelos de justificativa e migração mecânica dos testes
   - **Atende:** spec 4.1 a 4.3; RN-013 a RN-015 (contratos); plano seções 3 e 4, DT-010 a DT-012
@@ -394,13 +397,71 @@ dados de teste; os esperados vêm das tabelas 9.1 a 9.4 da spec, nunca de uma ex
 ---
   - **Commit:** 0937547
 
+---
+
+## Fase 7 — Refinamentos da spec 2.2 (D-010, D-011, D-012)
+
+A spec 2.2 muda três pontos que o envelope deixou em aberto: o texto do acréscimo zero (D-010), as duas casas
+decimais e a ordem de leitura (D-011) e o fim da "política v3" (D-012). As três tasks são **sequenciais**: mexem
+nos mesmos arquivos (`ModelosJustificativa`, leitores, escritor, testes), e a T-035 renomeia fixtures que as duas
+anteriores usam.
+
+- [ ] **T-033** — Acréscimo de viagem zero omite o trecho da justificativa
+  - **Atende:** spec 4.3 (`{limite_txt}`), RN-010; AMB-036; D-010; plano DT-015
+  - **Depende de:** T-032 · **sequencial**
+  - **Altera:** `ModelosJustificativa` (`{limite_txt}`: o trecho "ampliado em ..." só aparece em viagem **e** com
+    acréscimo maior que zero); nenhuma regra nem o `Motor`: o limite, o `em_viagem` e o `limite_aplicado` não mudam.
+  - **Aceite:** `RN010_AcrescimoZero_OmiteOTrecho_EmDiaDeViagem` (acréscimo 0, alimentação R$ 50,00 em viagem:
+    `aprovado`, justificativa `Limite diário de alimentação é R$ 60,00; valor dentro do limite.`);
+    `RN010_AcrescimoZero_OmiteOTrecho_EmLimiteExcedido` (texto exato do modelo, sem "ampliado");
+    `RN010_AcrescimoZero_MantemEmViagemELimiteAplicado` (`em_viagem` verdadeiro, `limite_aplicado` R$ 60,00);
+    `RN010_AcrescimoPositivo_MantemOTrecho` (50% continua `(ampliado em 50% por viagem)`);
+    `RN010_AcrescimoZero_NaoAmplia` (T-026) e `Justificativa_ModeloPorMotivo_TextoExatoDaSpec` continuam verdes;
+    `dotnet test` verde.
+  - **Commit:** —
+
+- [ ] **T-034** — Percentual e taxa com no máximo duas casas decimais
+  - **Atende:** RN-001, RN-012, RN-014, spec 4.1.1, 4.1.2, 4.2, 4.3 e seção 4 (ordem de leitura); AMB-035, AMB-037;
+    D-011; plano DT-013, DT-014
+  - **Depende de:** T-033 · **sequencial**
+  - **Altera:** `LeitorPolitica` (`acrescimo_em_viagem_percentual`) e `LeitorCambio` (cada taxa) rejeitam, citando o
+    campo, valor com mais de duas casas (zeros à direita não contam); o escritor emite `taxa_cambio` com duas casas
+    (`5.9` → `5.90`); `Formato.Percentual` (usado por `ModelosJustificativa`) escreve até duas casas, vírgula e sem
+    zeros à direita; `ComandoCalcular` só ganha o teste da ordem de leitura (já é política, câmbio, solicitação).
+  - **Aceite:** `RN012_Politica_PercentualComTresCasas_RejeitaCitandoOCampo` (12.345);
+    `RN012_Politica_PercentualComDuasCasas_Aceita` (12.5 e 12.25; `12.50` também);
+    `RN012_Cambio_TaxaComTresCasas_RejeitaCitandoOCampo` (5.931); `RN012_Cambio_TaxaComZerosADireita_Aceita` (5.930);
+    `Saida_TaxaCambio_ComDuasCasas` (5.9 → `5.90`; 5.93 → `5.93`; nulo em BRL);
+    `Justificativa_Percentual_AteDuasCasasSemZerosADireita` (`50%`, `12,5%`, `12,25%`);
+    `Cli_PoliticaESolicitacaoInvalidas_InformaSoOErroDaPolitica`; `Cli_PoliticaECambioInvalidos_InformaSoOErroDaPolitica`;
+    `Exemplo_ItensETotais_ConformeSecao9` e as tabelas 9.2 a 9.4 continuam verdes (os fixtures já têm duas casas);
+    `dotnet test` verde.
+  - **Commit:** —
+
+- [ ] **T-035** — Remove a "política v3": `politica-padrao.json` e nomes sem v3
+  - **Atende:** spec seção 4, 4.1.1, 4.2 (exemplo), 9 e 9.1; AMB-031 (nota); D-012; plano DT-016
+  - **Depende de:** T-034 · **sequencial**
+  - **Altera:** renomeia `exemplos/politica-v3.json` para `exemplos/politica-padrao.json` (mesmo conteúdo, `versao`
+    `v4`, `vigencia` igual); `PoliticasDeTeste.V3` e `V3Arquivo` viram `SoPadrao` e `SoPadraoArquivo` (nomes e testes
+    como `Politica_V3Arquivo_TemOsNumerosDoEnunciado` → `Politica_PadraoArquivo_TemOsNumerosDoEnunciado`); README
+    e `CLAUDE.md` (comando, descrição do arquivo, `Politica.V3` e "política v3" como política própria); mensagens e
+    comentários de teste com "v3". Sem mudança de comportamento.
+  - **Aceite:** `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças; `Exemplo_ItensETotais_ConformeSecao9`
+    com `exemplos/politica-padrao.json` dá R$ 815,43; o comando do README, rodado com o novo arquivo, produz o
+    resultado da tabela 9.1; `grep -ri "politica-v3\|politica_v3\|PoliticasDeTeste.V3\|Politica.V3"` não acha nada
+    fora de `DECISIONS.md`, `docs/sessions/`, `Envelope-02/00-ENVELOPE-LACRADO.md` e `DESAFIO.md`, do histórico das tasks
+    concluídas em `tasks.md` e da DT-016 do plano (as menções ao requisito original do RH nas AMBs ficam, entre aspas).
+  - **Commit:** —
+
+---
+
 ## Cobertura
 
 Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de cada uma.
 
 | Regra | Ambiguidades | Task | Testado em | OK |
 |---|---|---|---|---|
-| RN-001 | AMB-016, AMB-030 | T-003, T-024 | T-003, T-018, T-024, T-031 | [x] |
+| RN-001 | AMB-016, AMB-030, AMB-035 | T-003, T-024, T-034 | T-003, T-018, T-024, T-031, T-034 | [ ] |
 | RN-002 | AMB-014, AMB-020 | T-003 | T-003, T-018 | [x] |
 | RN-003 | AMB-015 | T-006, T-028 | T-006, T-018, T-031 | [x] |
 | RN-004 | AMB-013, AMB-021 | T-007 | T-007, T-018 | [x] |
@@ -409,10 +470,10 @@ Atualizada ao concluir cada task. Os nomes dos testes estão no **Aceite** de ca
 | RN-007 | AMB-004, AMB-005, AMB-024, AMB-030 | T-009, T-020, T-026 | T-009, T-018, T-020, T-026, T-031 | [x] |
 | RN-008 | AMB-010, AMB-019, AMB-022, AMB-023 | T-011, T-020 | T-011, T-018, T-020 | [x] |
 | RN-009 | AMB-006, AMB-007, AMB-009, AMB-018, AMB-023, AMB-024, AMB-034 | T-012, T-020, T-025 | T-012, T-018, T-020, T-025, T-031 | [x] |
-| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027 | T-013, T-026 | T-013, T-018, T-026, T-031 | [x] |
+| RN-010 | AMB-001, AMB-002, AMB-003, AMB-008, AMB-017, AMB-027, AMB-036 | T-013, T-026, T-033 | T-013, T-018, T-026, T-031, T-033 | [ ] |
 | RN-011 | AMB-003, AMB-008, AMB-010, AMB-021 | T-014, T-026 | T-014, T-018, T-026, T-031 | [x] |
-| RN-012 | AMB-031, AMB-033 | T-004, T-023, T-029, T-030 | T-004, T-016, T-023, T-029, T-030 | [x] |
+| RN-012 | AMB-031, AMB-033, AMB-035, AMB-037 | T-004, T-023, T-029, T-030, T-034, T-035 | T-004, T-016, T-023, T-029, T-030, T-034, T-035 | [ ] |
 | RN-013 | AMB-025 | T-022, T-028 | T-022, T-028, T-031 | [x] |
-| RN-014 | AMB-028, AMB-029, AMB-030 | T-024, T-025 | T-024, T-025, T-031 | [x] |
+| RN-014 | AMB-028, AMB-029, AMB-030, AMB-035 | T-024, T-025, T-034 | T-024, T-025, T-031, T-034 | [ ] |
 | RN-015 | AMB-032 | T-025 | T-025, T-031 | [x] |
-| Spec 4.3 (justificativas) | — | T-002, T-020, T-021 | T-002, T-017, T-020, T-021 | [x] |
+| Spec 4.3 (justificativas) | AMB-035, AMB-036 | T-002, T-020, T-021, T-033, T-034 | T-002, T-017, T-020, T-021, T-033, T-034 | [ ] |
