@@ -8,6 +8,12 @@ internal static class LeitorJson
 {
     private const string FormatoData = "yyyy-MM-dd";
 
+    public const decimal TetoValor = 1_000_000_000_000m;
+    public const decimal TetoPercentual = 1_000m;
+    public const decimal TetoTaxa = 1_000_000m;
+    public static readonly DateOnly PrimeiraData = new(1900, 1, 1);
+    public static readonly DateOnly UltimaData = new(2100, 12, 31);
+
     public static JsonDocument LerDocumento(string caminho, string rotulo)
     {
         string json;
@@ -82,7 +88,10 @@ internal static class LeitorJson
     {
         if (valor.ValueKind != JsonValueKind.Number || !valor.TryGetDecimal(out var numero))
         {
-            throw new SolicitacaoInvalidaException($"{caminho}: esperava um número.");
+            throw new SolicitacaoInvalidaException(
+                valor.ValueKind == JsonValueKind.Number
+                    ? $"{caminho}: número fora do que o sistema comporta."
+                    : $"{caminho}: esperava um número.");
         }
 
         return numero;
@@ -97,6 +106,25 @@ internal static class LeitorJson
         }
     }
 
+    /// <summary>Faixas da spec 4.1.3 (D-013): fora de [mínimo, máximo] o arquivo é inválido e a mensagem cita o campo.</summary>
+    public static void ExigirFaixa(decimal valor, string caminho, decimal minimo, decimal maximo)
+    {
+        if (valor < minimo || valor > maximo)
+        {
+            throw new SolicitacaoInvalidaException(
+                $"{caminho}: valor fora da faixa aceita (de {minimo.ToString("0.##", CultureInfo.InvariantCulture)} até {maximo.ToString("0.##", CultureInfo.InvariantCulture)}).");
+        }
+    }
+
+    public static void ExigirDataNaFaixa(DateOnly data, string caminho)
+    {
+        if (data < PrimeiraData || data > UltimaData)
+        {
+            throw new SolicitacaoInvalidaException(
+                $"{caminho}: data fora da faixa aceita (de {PrimeiraData:yyyy-MM-dd} até {UltimaData:yyyy-MM-dd}).");
+        }
+    }
+
     public static DateOnly Data(JsonElement pai, string nome, string caminho) =>
         ComoData(Texto(pai, nome, caminho), caminho);
 
@@ -107,6 +135,7 @@ internal static class LeitorJson
             throw new SolicitacaoInvalidaException($"{caminho}: data inválida '{texto}', esperava AAAA-MM-DD.");
         }
 
+        ExigirDataNaFaixa(data, caminho);
         return data;
     }
 

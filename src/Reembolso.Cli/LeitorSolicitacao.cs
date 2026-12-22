@@ -171,6 +171,7 @@ public static class LeitorSolicitacao
             throw new SolicitacaoInvalidaException($"{caminho}: data inválida '{texto}', esperava AAAA-MM-DD.");
         }
 
+        LeitorJson.ExigirDataNaFaixa(data, caminho);
         return data;
     }
 
@@ -179,9 +180,13 @@ public static class LeitorSolicitacao
         var valor = Obrigatorio(pai, nome, caminho);
         if (valor.ValueKind != JsonValueKind.Number || !valor.TryGetDecimal(out var numero))
         {
-            throw new SolicitacaoInvalidaException($"{caminho}: esperava um número.");
+            throw new SolicitacaoInvalidaException(
+                valor.ValueKind == JsonValueKind.Number
+                    ? $"{caminho}: número fora do que o sistema comporta."
+                    : $"{caminho}: esperava um número.");
         }
 
+        LeitorJson.ExigirFaixa(numero, caminho, -LeitorJson.TetoValor, LeitorJson.TetoValor);
         return numero;
     }
 

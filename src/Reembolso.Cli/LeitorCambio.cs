@@ -53,6 +53,7 @@ public static class LeitorCambio
                     throw new SolicitacaoInvalidaException($"{campo}: a taxa deve ser maior que zero.");
                 }
 
+                LeitorJson.ExigirFaixa(taxa, campo, 0m, LeitorJson.TetoTaxa);
                 LeitorJson.ExigirAteDuasCasas(taxa, campo);
                 moedas[codigo] = taxa;
             }

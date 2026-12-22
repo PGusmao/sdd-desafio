@@ -28,6 +28,21 @@ public static class ComandoCalcular
             return UsoIncorreto;
         }
 
+        try
+        {
+            return Processar(argumentos, saida, erro);
+        }
+#pragma warning disable CA1031 // Nenhuma exceção pode escapar como pilha (RN-012, DT-018).
+        catch (Exception e)
+#pragma warning restore CA1031
+        {
+            erro.WriteLine($"Falha inesperada: {e.Message}");
+            return EntradaInvalida;
+        }
+    }
+
+    private static int Processar(Argumentos argumentos, TextWriter saida, TextWriter erro)
+    {
         Resultado resultado;
         try
         {
