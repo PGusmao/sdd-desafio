@@ -537,7 +537,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     `RN014_CotacaoMuitoAntiga_Vale` (última cotação 211 dias antes: converte e `data_taxa` informa a data);
     `Exemplo_ItensETotais_ConformeSecao9` e as tabelas 9.2 a 9.4 continuam verdes; `dotnet test` verde.
 
-- [ ] **T-041** — CLI: rótulos de erro, `SAIDA_IGUAL_A_ENTRADA`, `--opcao=valor` e ordem das opções
+- [x] **T-041** — CLI: rótulos de erro, `SAIDA_IGUAL_A_ENTRADA`, `--opcao=valor` e ordem das opções
   - **Atende:** spec 4, RN-012; AMB-037, AMB-044; D-013; plano DT-022
   - **Depende de:** T-037 · **paralela com T-038 e T-040**
   - **Altera:** `ComandoCalcular` (um `try` por leitor, com os rótulos `Política inválida:`, `Câmbio inválido:` e
@@ -554,6 +554,7 @@ mexem nos mesmos arquivos; T-037 vem depois da T-036 (`LeitorPolitica`); T-038, 
     verdes; `dotnet test` verde e `dotnet format --verify-no-changes` sem diferenças.
 
 ---
+  - **Commit:** 8304fa2
 
 ## Cobertura
 
